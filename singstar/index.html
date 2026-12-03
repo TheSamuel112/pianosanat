@@ -100,6 +100,9 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
 </div>
 <div class="linetxt" id="linetxt"></div>
 <div class="row2">
+ <label class="f">Sävellaji <select id="key"></select></label>
+</div>
+<div class="row2">
  <div class="seg" role="group" aria-label="Tila"><button id="mLine" aria-pressed="true">Rivi kerrallaan</button><button id="mSong" aria-pressed="false">Koko biisi</button></div>
  <label class="f"><input type="checkbox" id="auto"> Toista heti uudestaan</label>
 </div>
@@ -127,6 +130,7 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
 <details><summary>Ohjeet</summary>
  <p>Kultaiset palkit ovat nuotit: mitä ylempänä palkki on, sitä korkeampi nuotti. Pystyviiva on "nyt". Sininen pallo näyttää, missä äänesi on juuri nyt, ja viiva jää sen perään. Kun osut nuottiin, palkki syttyy vihreäksi (tai keltaiseksi, kun olet lähellä). Oktaavilla ei ole väliä, kuten SingStarissa.</p>
  <p>Rivi kerrallaan: valitse rivi nuolilla ja paina "Laula rivi". Ennen riviä soi yksi tahti alkusoittoa. Rivin jälkeen näet pisteet 0–100. Tavoite on vähintään 80. Hyvän oton voi tallentaa.</p>
+ <p>Sävellaji: jos matalimmat tai korkeimmat nuotit eivät tunnu sopivan, kokeile siirtää biisiä ylemmäs tai alemmas. Musiikki ja nuotit siirtyvät yhdessä. Kun löydät sopivan, kerro se Smuelille. Valinta näkyy myös tallennettujen ottojen nimessä.</p>
  <p>Laula johdolliset kuulokkeet päässä. Langattomissa kuulokkeissa on viivettä, ja ilman kuulokkeita mikrofoni kuulee musiikin.</p>
 </details>
 <audio id="au" preload="auto" playsinline></audio>
@@ -134,7 +138,7 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
 <script>
 {
 const S=JSON.parse(document.getElementById('song').textContent);
-const NOTES=S.notes,LINES=S.lines,SECS=S.sections;
+const LINES=S.lines,SECS=S.sections;let NOTES=S.notes;
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const $=id=>document.getElementById(id);
 const au=$('au'),cv=$('cv'),cx=cv.getContext('2d');
@@ -149,6 +153,13 @@ function makeMap(f){const T0=-30,T1=300,St=0.01,n=Math.round((T1-T0)/St)+1,A=new
  return {f,inv(a){if(a<=A[0])return T0+(a-A[0]);if(a>=A[n-1])return T1+(a-A[n-1]);let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(A[m]<a)lo=m;else hi=m}const d=A[hi]-A[lo];return T0+St*(lo+(d>0?(a-A[lo])/d:1))}}}
 const TR={tausta:{src:'tausta13.mp3',f:t=>t<1?t:t+2.415},sunop:{src:'melodia4.mp3',f:t=>t<1?t:(t<201.143?t+2.40:t+4.66)},pianov:{src:'pianoversio5.mp3',f:t=>t}};
 for(const k in TR)TR[k].map=makeMap(TR[k].f);
+// sävellaji: musiikki on siirretty valmiiksi, nuotit siirretään tässä
+const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+let key=0;
+function srcOf(k){if(!key||k==='pianov')return TR[k].src;return 'k/'+(k==='tausta'?'tausta':'melodia')+'_'+(key>0?'p':'m')+Math.abs(key)+'.mp3'}
+function setKey(k){if(att)finish();key=k;NOTES=S.notes.map(n=>{const c=n.slice();c[2]+=k;return c});last=null;$('result').hidden=true;
+ $('ver').querySelector('option[value=pianov]').disabled=!!k;try{localStorage.setItem('ss-key',k)}catch(_){}
+ $('key').value=k;useTrack(cur==='pianov'&&k?'tausta':cur);draw()}
 let cur='tausta',dur=270,mode='line',lineI=0,yLo=60,yHi=76,lat=0.12,att=null,last=null;
 function hint(t,w){$('hint').textContent=t;$('hint').classList.toggle('warn',!!w)}
 // ---------- musiikki: koko tiedosto muistiin, jotta kelaus toimii aina ----------
@@ -157,7 +168,7 @@ function fullSrc(src){if(BLOB[src])return Promise.resolve(BLOB[src]);
  return PEND[src]||(PEND[src]=fetch(src).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>BLOB[src]=URL.createObjectURL(b)).catch(e=>{delete PEND[src];throw e}))}
 function ready(){return onBlob&&au.readyState>=1}
 function ensureReady(){if(ready())return Promise.resolve();const k=cur;
- return fullSrc(TR[k].src).then(u=>new Promise(res=>{if(au.src===u&&au.readyState>=1){onBlob=true;res();return}
+ return fullSrc(srcOf(k)).then(u=>new Promise(res=>{if(au.src===u&&au.readyState>=1){onBlob=true;res();return}
   const pos=au.currentTime||0;onBlob=true;au.src=u;au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;try{au.currentTime=pos}catch(_){}res()},{once:true})}))}
 // tasainen kello: puhelimet päivittävät currentTime-arvoa harvakseltaan
 const CLK={a:-1,p:0,last:0};
@@ -166,9 +177,9 @@ function nowA(){const a=au.currentTime||0,p=performance.now();
  let v=a+Math.min(0.5,(p-CLK.p)/1000)*(au.playbackRate||1);if(v<CLK.last)v=CLK.last;CLK.last=v;return v}
 function curT(){return TR[cur].map.inv(nowA())}
 function seekT(t){try{au.currentTime=Math.max(0,TR[cur].map.f(t))}catch(_){}}
-function useTrack(k){const t=curT();cur=k;$('ver').value=k;onBlob=false;au.src=BLOB[TR[k].src]||TR[k].src;
+function useTrack(k){const t=curT(),sv=srcOf(k);cur=k;$('ver').value=k;onBlob=false;au.src=BLOB[sv]||sv;
  au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(t);onBlob=au.src.startsWith('blob:');draw()},{once:true});
- if(!BLOB[TR[k].src])fullSrc(TR[k].src).then(()=>{if(cur===k&&!onBlob){const tt=curT();onBlob=true;au.src=BLOB[TR[k].src];au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(tt);draw()},{once:true})}}).catch(()=>hint('Musiikkia ei saatu ladattua. Tarkista nettiyhteys ja lataa sivu uudestaan.',1))}
+ if(!BLOB[sv])fullSrc(sv).then(u=>{if(cur===k&&srcOf(k)===sv&&!onBlob){const tt=curT();onBlob=true;au.src=u;au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(tt);draw()},{once:true})}}).catch(()=>hint('Musiikkia ei saatu ladattua. Tarkista nettiyhteys ja lataa sivu uudestaan.',1))}
 // ---------- mikrofoni: jatkuva virta AudioWorkletilla (tai varalla AnalyserNode) ----------
 let actx=null,stream=null,micOn=false,gainN=null,src=null,an=null,abuf=null,useWorklet=false;
 const RBN=16384,RB=new Float32Array(RBN);let rbW=0;const HOPQ=[];
@@ -259,8 +270,8 @@ async function begin(kind){
  if(!ready()){hint('Ladataan musiikkia…');try{await ensureReady()}catch(_){hint('Musiikkia ei saatu ladattua.',1);return}}
  if(actx&&actx.state!=='running')try{await actx.resume()}catch(_){}
  let t0;
- if(kind==='line'){const L=LINES[lineI];t0=L.t0-BAR;seekT(t0);att={kind,line:lineI,t0,t1:L.t1+0.7,pts:[],startT:t0}}
- else{t0=curT();att={kind,startT:t0,endT:t0,pts:[]}}
+ if(kind==='line'){const L=LINES[lineI];t0=L.t0-BAR;seekT(t0);att={kind,line:lineI,t0,t1:L.t1+0.7,pts:[],startT:t0,key}}
+ else{t0=curT();att={kind,startT:t0,endT:t0,pts:[],key}}
  HOPQ.length=0;PREV.t=-9;
  att.rec=startRec();
  $('result').hidden=true;setBtn();
@@ -310,10 +321,10 @@ const SAVED=[];
 function keep(A){if(!A||!A.blob||A.kept)return;A.kept=true;
  const ext=A.blob.type.includes('webm')?'webm':'m4a';
  const lab=A.kind==='line'?secName(LINES[A.line].t0)+' rivi '+(A.line+1):'Koko biisi alkaen '+fmt(A.startT);
- const name=('IlmankinSua_'+lab.replace(/\s+/g,'_')+'_'+A.score+'p_alku'+A.startT.toFixed(2)+'s.'+ext).replace(/[^\wäöåÄÖÅ.\-]/g,'');
+ const name=('IlmankinSua_'+lab.replace(/\s+/g,'_')+'_'+A.score+'p_savel'+(A.key>0?'+':'')+A.key+'_alku'+A.startT.toFixed(2)+'s.'+ext).replace(/[^\wäöåÄÖÅ.\-]/g,'');
  SAVED.unshift({A,name,url:URL.createObjectURL(A.blob),lab});renderSaved()}
 function renderSaved(){$('saved').hidden=!SAVED.length;
- $('takes').innerHTML=SAVED.map((s,i)=>`<div class="take"><div class="h"><span>${esc(s.lab)}${s.A.kind==='line'?' · '+esc(txtOf(LINES[s.A.line])):''}</span><span>${s.A.score} p</span></div><audio controls preload="none" src="${s.url}"></audio><div class="btns"><a class="btn" href="${s.url}" download="${esc(s.name)}">⬇ Lataa</a><button class="btn" data-share="${i}">Jaa…</button></div></div>`).join('')}
+ $('takes').innerHTML=SAVED.map((s,i)=>`<div class="take"><div class="h"><span>${esc(s.lab)}${s.A.kind==='line'?' · '+esc(txtOf(LINES[s.A.line])):''}</span><span>${s.A.score} p${s.A.key?' · '+(s.A.key>0?'+':'−')+Math.abs(s.A.key):''}</span></div><audio controls preload="none" src="${s.url}"></audio><div class="btns"><a class="btn" href="${s.url}" download="${esc(s.name)}">⬇ Lataa</a><button class="btn" data-share="${i}">Jaa…</button></div></div>`).join('')}
 $('takes').addEventListener('click',async e=>{const b=e.target.closest('[data-share]');if(!b)return;const s=SAVED[+b.dataset.share];
  const f=new File([s.A.blob],s.name,{type:s.A.blob.type});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:s.name})}catch(_){}}else hint('Jakaminen ei toimi tässä selaimessa. Käytä Lataa-nappia.',1)});
@@ -435,6 +446,10 @@ if(volOK)setVol(+$('vol').value);
 au.addEventListener('ended',()=>{if(att)finish()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&att)finish()});
 if(/Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(navigator.userAgent))hint('Avaa tämä sivu Safarissa tai Chromessa: tämän sovelluksen sisällä mikrofoni ei toimi. Paina ⋯ tai jaa-nappia ja valitse "Avaa selaimessa".',1);
+$('key').innerHTML=[-3,-2,-1,0,1,2,3,4].map(k=>'<option value="'+k+'">'+(k>0?'+'+k:k<0?'−'+(-k):'0')+' · '+KEYN[(6+k+12)%12]+'-molli'+(k===0?' (alkuperäinen)':k>0?' (ylempää)':' (alempaa)')+'</option>').join('');
+$('key').addEventListener('change',e=>setKey(+e.target.value));
+let k0=0;try{const q=parseInt(localStorage.getItem('ss-key'));if(q>=-3&&q<=4)k0=q}catch(_){}
+key=k0;NOTES=S.notes.map(n=>{const c=n.slice();c[2]+=key;return c});$('key').value=key;$('ver').querySelector('option[value=pianov]').disabled=!!key;
 useTrack('tausta');setLine(0);
 }
 </script>
