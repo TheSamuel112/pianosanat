@@ -276,7 +276,7 @@ const PACK_OFF=2*BAR;
 let unlocked=false;
 async function begin(kind){
  // iPhone: ääni avataan heti napinpainalluksessa
- if(!unlocked){unlocked=true;au.muted=true;try{await au.play()}catch(_){}au.pause();au.muted=false}
+ if(!unlocked&&/iPhone|iPad|iPod/.test(navigator.userAgent)){unlocked=true;au.muted=true;try{await Promise.race([au.play(),new Promise(r=>setTimeout(r,800))])}catch(_){}au.pause();au.muted=false}
  // musiikki valmiiksi ja mikrofoni päälle (sama napinpainallus)
  const okMic=await micStart();
  if(!ready()){hint('Ladataan musiikkia…');try{await ensureReady()}catch(_){hint('Musiikkia ei saatu ladattua.',1);return}}
@@ -288,7 +288,9 @@ async function begin(kind){
  att.wav=useWorklet?[]:null;
  att.rec=startRec();
  $('result').hidden=true;setBtn();
- try{await au.play()}catch(_){att=null;setBtn();hint('Toisto estettiin. Paina uudestaan.',1);return}
+ loop();
+ try{await Promise.race([au.play(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('aikakatkaisu')),5000))])}
+ catch(_){if(au.paused){att=null;setBtn();hint('Musiikki ei lähtenyt soimaan. Odota hetki, että musiikki latautuu, ja paina uudestaan.',1);return}}
  hint(okMic?'Laula! Sininen pallo näyttää äänesi.':'Mikrofoni ei ole päällä, joten pisteitä ei lasketa.',!okMic);
  loop();
 }
@@ -349,14 +351,23 @@ $('again').addEventListener('click',()=>{if(mode==='line')begin('line');else{if(
 $('nextLine').addEventListener('click',()=>{setLine(lineI+1);begin('line')});
 $('go').addEventListener('click',()=>{if(att)finish();else begin('line')});
 $('play').addEventListener('click',()=>{if(att){att.endT=curT();finish()}else begin('song')});
+// ---------- virheiden näyttö ----------
+function showErr(e){const m=(e&&e.message)||String(e);console.error(e);if(!showErr.n){showErr.n=1;hint('Virhe: '+m+' – ota kuvakaappaus ja lähetä Smuelille.',1)}}
+window.addEventListener('error',e=>showErr(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>showErr(e.reason));
+let lastDraw=0,lastStep=0;
+function safeDraw(){try{draw();lastDraw=performance.now()}catch(e){showErr(e)}}
 // ---------- silmukka ----------
 // logiikka ajastimella (toimii vaikka ruudun päivitys hidastuisi), piirto requestAnimationFramella
-setInterval(()=>{pumpMic();if(att){const t=curT();att.endT=t;if(att.kind==='line'&&t>=att.t1)finish();else if(au.ended)finish()}},100);
+setInterval(()=>{try{pumpMic();if(att){const t=curT();att.endT=t;if(att.kind==='line'&&t>=att.t1)finish();else if(au.ended)finish()}}catch(e){showErr(e)}
+ const now=performance.now();
+ if((att||micOn)&&now-lastStep>1000){looping=false;loop()}      // ruudunpäivitys pysähtyi: käynnistetään uudelleen
+ if(att&&now-lastDraw>300)safeDraw()},100);                       // varapiirto, jos ruudunpäivitys ei etene
 let looping=false;
-function loop(){if(looping)return;looping=true;const step=()=>{
- pumpMic();
- if(att){const t=curT();att.endT=t;if(att.kind==='line'&&t>=att.t1)finish();else if(au.ended)finish()}
- draw();
+function loop(){if(looping)return;looping=true;lastStep=performance.now();const step=()=>{
+ lastStep=performance.now();
+ try{pumpMic();if(att){const t=curT();att.endT=t;if(att.kind==='line'&&t>=att.t1)finish();else if(au.ended)finish()}}catch(e){showErr(e)}
+ safeDraw();
  if(att||micOn)requestAnimationFrame(step);else looping=false};requestAnimationFrame(step)}
 // ---------- piirto ----------
 function idxAt(t){let lo=0,hi=NOTES.length-1;if(t<NOTES[0][0])return -1;while(lo<hi){const m=(lo+hi+1)>>1;if(NOTES[m][0]<=t)lo=m;else hi=m-1}return lo}
