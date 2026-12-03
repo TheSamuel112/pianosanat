@@ -395,28 +395,26 @@ function draw(){
   // pohja
   rr(x,y,w,bh,bh/2);cx.fillStyle=act?'#ffbf4755':'#ffbf4726';cx.fill();
   cx.lineWidth=1.6;cx.strokeStyle=r==null?(act?'#ffd27a':'#ffbf47'):['#6b6385','#fb7185','#facc15','#4ade80'][r];cx.stroke();
-  if(inAtt&&r===3){cx.save();cx.shadowColor='#4ade80';cx.shadowBlur=14;rr(x,y,w,bh,bh/2);cx.strokeStyle='#4ade80';cx.stroke();cx.restore()}
+  // täyttö sitä mukaa kuin osuu (SingStar)
+  if(inAtt&&P&&P.length){cx.save();rr(x,y,w,bh,bh/2);cx.clip();
+   for(let q=lb(P,n[0]);q<P.length&&P[q][0]<n[0]+n[1];q++){const e=Math.abs(fold(P[q][1],n[2])-n[2]);if(e>1)continue;
+    const xs=nowX+(P[q][0]-t)*pps;cx.fillStyle=e<=0.5?'#4ade80':'#facc15';cx.fillRect(xs-1,y,Math.max(2,pps*0.012)+1,bh)}
+   cx.restore();
+   if(r===3){cx.save();cx.shadowColor='#4ade80';cx.shadowBlur=14;rr(x,y,w,bh,bh/2);cx.strokeStyle='#4ade80';cx.stroke();cx.restore()}}
   if(n[3]&&n[3]!=='~'){const tw=cx.measureText(n[3]).width;if(x+2>=labEnd+3){cx.fillStyle=act?'#fff':'#ffffffaa';cx.fillText(n[3],x+2,y+bh+3);labEnd=x+2+tw}}
  }
- // oma laulu SingStar-palkkeina: sama muoto ja korkeus kuin nuoteilla
+ // oma viiva
  if(P&&P.length){
   cx.save();cx.beginPath();cx.rect(0,top-14,W,bot-top+28);cx.clip();
-  const vh=bh*0.86;let run=null,q0=null;
-  const flush=()=>{if(!run)return;const x0=nowX+(run.a-t)*pps,x1=nowX+(run.b-t)*pps+Math.max(2,pps*0.012),w=Math.max(vh*0.6,x1-x0),y=Y(run.p)-vh/2;
-   rr(x0,y,w,vh,vh/2);
-   if(run.hit){cx.shadowColor='#4ade80';cx.shadowBlur=16;cx.fillStyle='#5ef09a';cx.fill();cx.shadowBlur=0;cx.lineWidth=1.5;cx.strokeStyle='#d9ffe9';cx.stroke()}
-   else{cx.shadowColor='#8be9ff';cx.shadowBlur=10;cx.fillStyle='#8be9ffb3';cx.fill();cx.shadowBlur=0;cx.lineWidth=1.5;cx.strokeStyle='#e6fbff';cx.stroke()}
-   run=null};
+  cx.lineWidth=3;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#8be9ff';cx.shadowColor='#8be9ff';cx.shadowBlur=8;
+  let prev=null;cx.beginPath();
   for(let q=lb(P,t0-0.3);q<P.length&&P[q][0]<=t1;q++){
-   const a=P[q-1],b=P[q+1],m=P[q][1],tt=P[q][0];
+   const a=P[q-1],b=P[q+1],m=P[q][1];
    if(a&&b&&Math.abs(m-a[1])>3&&Math.abs(m-b[1])>3&&Math.abs(a[1]-b[1])<1.5)continue;
-   const fm=m+sh,on=noteAt(tt);
-   let p,hit=false;
-   if(on&&Math.abs(fold(fm,on[2])-on[2])<=0.5){p=on[2];hit=true;q0=null}
-   else{if(q0==null||Math.abs(fm-q0)>0.65)q0=Math.round(fm);p=q0}
-   if(run&&run.p===p&&run.hit===hit&&tt-run.b<0.09)run.b=tt;else{flush();run={a:tt,b:tt,p,hit}}
-  }
-  flush();cx.restore();
+   const fm=m+sh,x=nowX+(P[q][0]-t)*pps,y=Y(fm);
+   if(prev&&P[q][0]-prev[0]<0.09&&Math.abs(fm-prev[1])<3.5)cx.lineTo(x,y);else cx.moveTo(x,y);
+   prev=[P[q][0],fm]}
+  cx.stroke();cx.restore();
  }
  // nyt-viiva ja sävelpallo
  cx.fillStyle='#ffffffcc';cx.fillRect(nowX-1,top-12,2,bot-top+24);
