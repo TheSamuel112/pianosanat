@@ -356,7 +356,7 @@ function draw(){
  for(let m=Math.ceil(yLo);m<=yHi;m++){const y=Math.round(Y(m))+0.5;cx.fillStyle=NN[m%12].length===1?'#ffffff14':'#ffffff08';cx.fillRect(0,y,W,1);if(lh>=14){cx.fillStyle='#ffffff38';cx.fillText(NN[m%12],6,y)}}
  const A=att||last,P=A?A.pts:null,sh=A?octShift(A):0;
  const bh=Math.max(10,lh*0.78);
- cx.textBaseline='top';cx.font='500 12px Rubik,sans-serif';
+ cx.textBaseline='top';cx.font='500 12px Rubik,sans-serif';let labEnd=-1e9;
  for(let i=Math.max(0,idxAt(t0)-1);i<NOTES.length;i++){
   const n=NOTES[i];if(n[0]>t1)break;if(n[0]+n[1]<t0-0.2)continue;
   const x=nowX+(n[0]-t)*pps,w=Math.max(5,n[1]*pps-3),y=Y(n[2])-bh/2;
@@ -373,7 +373,7 @@ function draw(){
     const xs=nowX+(P[q][0]-t)*pps;cx.fillStyle=e<=0.5?'#4ade80':'#facc15';cx.fillRect(xs-1,y,Math.max(2,pps*0.012)+1,bh)}
    cx.restore();
    if(r===3){cx.save();cx.shadowColor='#4ade80';cx.shadowBlur=14;rr(x,y,w,bh,bh/2);cx.strokeStyle='#4ade80';cx.stroke();cx.restore()}}
-  if(n[3]&&n[3]!=='~'){cx.fillStyle=act?'#fff':'#ffffffaa';cx.fillText(n[3],x+2,y+bh+3)}
+  if(n[3]&&n[3]!=='~'){const tw=cx.measureText(n[3]).width;if(x+2>=labEnd+3){cx.fillStyle=act?'#fff':'#ffffffaa';cx.fillText(n[3],x+2,y+bh+3);labEnd=x+2+tw}}
  }
  // oma viiva
  if(P&&P.length){
