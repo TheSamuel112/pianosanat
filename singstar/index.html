@@ -381,7 +381,7 @@ function draw(){
  const top=30,bot=H-26,Y=m=>bot-(m-yLo)/(yHi-yLo)*(bot-top),lh=(bot-top)/(yHi-yLo);
  cx.clearRect(0,0,W,H);
  cx.font='11px Rubik,sans-serif';cx.textBaseline='middle';
- for(let m=Math.ceil(yLo);m<=yHi;m++){const y=Math.round(Y(m))+0.5;cx.fillStyle=NN[m%12].length===1?'#ffffff14':'#ffffff08';cx.fillRect(0,y,W,1);if(lh>=14){cx.fillStyle='#ffffff38';cx.fillText(NN[m%12],6,y)}}
+ for(let m=Math.ceil(yLo);m<=yHi;m++){const y=Math.round(Y(m))+0.5;cx.fillStyle=NN[m%12].length===1?'#ffffff1f':'#ffffff0d';cx.fillRect(0,y,W,1);if(lh>=14){cx.fillStyle='#ffffff38';cx.fillText(NN[m%12],6,y)}}
  const A=att||last,P=A?A.pts:null,sh=A?octShift(A):0;
  const bh=Math.max(10,lh*0.78);
  cx.textBaseline='top';cx.font='500 12px Rubik,sans-serif';let labEnd=-1e9;
@@ -418,6 +418,11 @@ function draw(){
  }
  // nyt-viiva ja sävelpallo
  cx.fillStyle='#ffffffcc';cx.fillRect(nowX-1,top-12,2,bot-top+24);
+ // alkusoitto ja välisoitot: laskuri seuraavaan lauluun
+ if(!idle&&!noteAt(t)){const j=idxAt(t)+1,nx=NOTES[j];const gap=nx?nx[0]-t:9;
+  if(nx&&gap>2.5){cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#ffffffcc';cx.font='600 22px Rubik,sans-serif';
+   cx.fillText('Laulu alkaa '+Math.ceil(gap)+' s päästä',W/2,(top+bot)/2-14);cx.font='15px Rubik,sans-serif';cx.fillStyle='#ffffff99';
+   const L=LINES[nx[4]];if(L)cx.fillText(txtOf(L),W/2,(top+bot)/2+16);cx.restore()}}
  if(micOn&&curPitch===curPitch&&performance.now()-curPitchP<150){
   const shh=A?sh:(()=>{const n=noteAt(t)||NOTES[Math.max(0,idxAt(t))];return n?12*Math.round((n[2]-curPitch)/12):0})();
   const y=Math.max(top-6,Math.min(bot+6,Y(curPitch+shh)));
