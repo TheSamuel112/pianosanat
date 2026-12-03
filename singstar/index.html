@@ -375,7 +375,8 @@ function draw(){
  const idle=mode==='line'&&!att,L0=LINES[lineI];
  const t=idle?L0.t0-0.45+nowX/pps:curT(),t0=t-nowX/pps,t1=t0+span;
  let lo=99,hi=0;for(let i=Math.max(0,idxAt(t-1.5));i<NOTES.length;i++){const n=NOTES[i];if(n[0]>t+span*0.8)break;if(n[0]+n[1]<t-1.5)continue;lo=Math.min(lo,n[2]);hi=Math.max(hi,n[2])}
- if(hi===0){lo=yLo+2;hi=yHi-2}
+ if(hi===0){const j=Math.max(0,idxAt(t)+1);for(let i=j;i<NOTES.length&&NOTES[i][0]<NOTES[j][0]+6;i++){lo=Math.min(lo,NOTES[i][2]);hi=Math.max(hi,NOTES[i][2])}}
+ if(hi===0){lo=yLo+2.5;hi=yHi-2.5}
  let tl=lo-2.5,th=hi+2.5;if(th-tl<11){const c=(tl+th)/2;tl=c-5.5;th=c+5.5}
  const k=au.paused?1:0.05;yLo+=(tl-yLo)*k;yHi+=(th-yHi)*k;
  const top=30,bot=H-26,Y=m=>bot-(m-yLo)/(yHi-yLo)*(bot-top),lh=(bot-top)/(yHi-yLo);
