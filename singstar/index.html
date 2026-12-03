@@ -116,7 +116,7 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
 </section>
 <section class="card" id="saved" hidden>
  <h2>Tallennetut otot</h2>
- <p class="hint" style="margin:0;text-align:left">Äänityksessä on vain laulu, ei taustamusiikkia. "Lataa" tallentaa tiedoston puhelimeen, "Jaa" lähettää sen esim. WhatsAppissa.</p>
+ <p class="hint" style="margin:0;text-align:left">Äänityksessä on vain laulu, ei taustamusiikkia. Otot tallentuvat pakkaamattomina WAV-tiedostoina. "Lataa" tallentaa tiedoston puhelimeen, "Jaa" lähettää sen esim. WhatsAppissa (tiedostona). Tiedoston nimessä oleva luku (esim. StudioOne23.415s) kertoo, mihin kohtaan otto kuuluu Studio Onen aikajanalla.</p>
  <div class="takes" id="takes"></div>
 </section>
 <details><summary>Asetukset</summary>
@@ -243,7 +243,10 @@ function pumpMic(){ // käsittelee kaikki uudet 10 ms jaksot
  const sr=actx.sampleRate,WN=Math.round(sr*0.046);
  const tl=curT(),now=actx.currentTime;
  if(useWorklet){
-  while(HOPQ.length){const h=HOPQ.shift();if(h.w<WN)continue;
+  while(HOPQ.length){const h=HOPQ.shift();
+   if(att&&!au.paused&&att.wav){const HN=441,ch=new Float32Array(HN);for(let k=0;k<HN;k++)ch[k]=RB[(h.w-HN+k)%RBN];
+    if(att.wavStart==null){att.wavStart=tl-(now-(h.t-HN/sr))-lat;att.wavSr=sr}att.wav.push(ch)}
+   if(h.w<WN)continue;
    const fr=new Float32Array(WN);for(let k=0;k<WN;k++)fr[k]=RB[(h.w-WN+k)%RBN];
    const tc=h.t-0.023;const m=analyse(fr,sr,tc);
    const tt=tl-(now-tc)-lat;
@@ -257,9 +260,18 @@ function pumpMic(){ // käsittelee kaikki uudet 10 ms jaksot
 // ---------- äänitys ----------
 function recMime(){if(!window.MediaRecorder)return null;for(const m of ['audio/mp4','audio/webm;codecs=opus','audio/webm'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
 function startRec(){if(!micOn||!window.MediaRecorder)return null;const mime=recMime();let r;
- try{r=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream)}catch(_){return null}
+ try{r=mime?new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:192000}):new MediaRecorder(stream,{audioBitsPerSecond:192000})}catch(_){return null}
  const o={r,chunks:[],mime:r.mimeType||mime||'audio/mp4'};r.ondataavailable=e=>{if(e.data&&e.data.size)o.chunks.push(e.data)};r.start(250);return o}
 function stopRec(o){return new Promise(res=>{if(!o||o.r.state==='inactive'){res(null);return}o.r.onstop=()=>res(new Blob(o.chunks,{type:o.mime}));o.r.stop()})}
+// pakkaamaton WAV (16-bit) suoraan mikrofonivirrasta
+function toWav(chunks,sr){let n=0;for(const c of chunks)n+=c.length;const b=new ArrayBuffer(44+n*2),v=new DataView(b);
+ const W=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ W(0,'RIFF');v.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+ v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*2,true);
+ let o=44;for(const c of chunks)for(let i=0;i<c.length;i++){const x=Math.max(-1,Math.min(1,c[i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
+ return new Blob([b],{type:'audio/wav'})}
+// Studio One -paketin taustaraidassa biisin aikajana alkaa 2 tahdin kohdalta
+const PACK_OFF=2*BAR;
 // ---------- yritys ----------
 let unlocked=false;
 async function begin(kind){
@@ -273,6 +285,7 @@ async function begin(kind){
  if(kind==='line'){const L=LINES[lineI];t0=L.t0-BAR;seekT(t0);att={kind,line:lineI,t0,t1:L.t1+0.7,pts:[],startT:t0,key}}
  else{t0=curT();att={kind,startT:t0,endT:t0,pts:[],key}}
  HOPQ.length=0;PREV.t=-9;
+ att.wav=useWorklet?[]:null;
  att.rec=startRec();
  $('result').hidden=true;setBtn();
  try{await au.play()}catch(_){att=null;setBtn();hint('Toisto estettiin. Paina uudestaan.',1);return}
@@ -282,6 +295,7 @@ async function begin(kind){
 async function finish(){
  if(!att)return;const A=att;att=null;au.pause();setBtn();
  A.blob=await stopRec(A.rec);
+ if(A.wav&&A.wav.length>10){A.wavBlob=toWav(A.wav,A.wavSr);A.wav=null}
  const idx=[];NOTES.forEach((n,i)=>{if(A.kind==='line'?n[4]===A.line:(n[0]>=A.startT&&n[0]+n[1]<=A.endT))idx.push(i)});
  A.idx=idx;last=A;showResult(A);
  if(A.kind==='line'&&$('auto').checked)setTimeout(()=>{if(!att&&mode==='line')begin('line')},2000);
@@ -309,8 +323,8 @@ function showResult(A){
  else if(p>=0.7)tip='Hyvä, melkein valmis. Vielä pari nuottia kohdalleen.';
  else tip=mean>0.4?'Nuotit menevät keskimäärin liian korkealta. Kuuntele rivi Melodiaversiolla (Asetukset) ja laula vähän alempaa.':mean<-0.4?'Nuotit jäävät keskimäärin liian matalalle. Kuuntele rivi Melodiaversiolla (Asetukset) ja tähtää ylemmäs.':'Osa nuoteista heittää ylös, osa alas. Seuraa palkkeja ja sinistä palloa.';
  $('rVerdict').textContent=tip;
- $('keep').disabled=!A.blob;$('keep').textContent=A.blob?'💾 Tallenna otto':'Äänitys ei toimi tässä selaimessa';
- $('listen').hidden=!A.blob;$('nextLine').hidden=A.kind!=='line';
+ $('keep').disabled=!(A.blob||A.wavBlob);$('keep').textContent=(A.blob||A.wavBlob)?'💾 Tallenna otto':'Äänitys ei toimi tässä selaimessa';
+ $('listen').hidden=!(A.blob||A.wavBlob);$('nextLine').hidden=A.kind!=='line';
  $('result').hidden=false;
  flash(A.kind==='line'?(p>=0.85?'Täydellinen!':p>=0.7?'Hyvä!':p>=0.4?'Ok':'Uudestaan!'):'');
  draw();
@@ -318,18 +332,19 @@ function showResult(A){
 function flash(t){if(!t)return;const f=$('flash');f.textContent=t;f.classList.add('on');setTimeout(()=>f.classList.remove('on'),1300)}
 // ---------- tallennus ----------
 const SAVED=[];
-function keep(A){if(!A||!A.blob||A.kept)return;A.kept=true;
- const ext=A.blob.type.includes('webm')?'webm':'m4a';
+function keep(A){const B=A&&(A.wavBlob||A.blob);if(!B||A.kept)return;A.kept=true;
+ const ext=A.wavBlob?'wav':A.blob.type.includes('webm')?'webm':'m4a';
+ const pos=A.wavBlob&&A.wavStart!=null?'_StudioOne'+(A.wavStart+PACK_OFF).toFixed(3)+'s':'_alku'+A.startT.toFixed(2)+'s';
  const lab=A.kind==='line'?secName(LINES[A.line].t0)+' rivi '+(A.line+1):'Koko biisi alkaen '+fmt(A.startT);
- const name=('IlmankinSua_'+lab.replace(/\s+/g,'_')+'_'+A.score+'p_savel'+(A.key>0?'+':'')+A.key+'_alku'+A.startT.toFixed(2)+'s.'+ext).replace(/[^\wäöåÄÖÅ.\-]/g,'');
- SAVED.unshift({A,name,url:URL.createObjectURL(A.blob),lab});renderSaved()}
+ const name=('IlmankinSua_'+lab.replace(/\s+/g,'_')+'_'+A.score+'p_savel'+(A.key>0?'+':'')+A.key+pos+'.'+ext).replace(/[^\wäöåÄÖÅ.\-]/g,'');
+ SAVED.unshift({A,B,name,url:URL.createObjectURL(B),lab});renderSaved()}
 function renderSaved(){$('saved').hidden=!SAVED.length;
- $('takes').innerHTML=SAVED.map((s,i)=>`<div class="take"><div class="h"><span>${esc(s.lab)}${s.A.kind==='line'?' · '+esc(txtOf(LINES[s.A.line])):''}</span><span>${s.A.score} p${s.A.key?' · '+(s.A.key>0?'+':'−')+Math.abs(s.A.key):''}</span></div><audio controls preload="none" src="${s.url}"></audio><div class="btns"><a class="btn" href="${s.url}" download="${esc(s.name)}">⬇ Lataa</a><button class="btn" data-share="${i}">Jaa…</button></div></div>`).join('')}
+ $('takes').innerHTML=SAVED.map((s,i)=>`<div class="take"><div class="h"><span>${esc(s.lab)}${s.A.kind==='line'?' · '+esc(txtOf(LINES[s.A.line])):''}</span><span>${s.A.score} p${s.A.key?' · '+(s.A.key>0?'+':'−')+Math.abs(s.A.key):''}</span></div><audio controls preload="none" src="${s.url}"></audio><div class="btns"><a class="btn" href="${s.url}" download="${esc(s.name)}">⬇ Lataa${s.A.wavBlob?' (WAV)':''}</a><button class="btn" data-share="${i}">Jaa…</button></div></div>`).join('')}
 $('takes').addEventListener('click',async e=>{const b=e.target.closest('[data-share]');if(!b)return;const s=SAVED[+b.dataset.share];
- const f=new File([s.A.blob],s.name,{type:s.A.blob.type});
+ const f=new File([s.B],s.name,{type:s.B.type});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:s.name})}catch(_){}}else hint('Jakaminen ei toimi tässä selaimessa. Käytä Lataa-nappia.',1)});
 $('keep').addEventListener('click',()=>{keep(last);$('keep').disabled=true;$('keep').textContent='✓ Tallennettu'});
-$('listen').addEventListener('click',()=>{if(!last||!last.blob)return;const p=$('playback');p.src=URL.createObjectURL(last.blob);p.play().catch(()=>{})});
+$('listen').addEventListener('click',()=>{const B=last&&(last.wavBlob||last.blob);if(!B)return;const p=$('playback');p.src=URL.createObjectURL(B);p.play().catch(()=>{})});
 $('again').addEventListener('click',()=>{if(mode==='line')begin('line');else{if(last)seekT(last.startT);begin('song')}});
 $('nextLine').addEventListener('click',()=>{setLine(lineI+1);begin('line')});
 $('go').addEventListener('click',()=>{if(att)finish();else begin('line')});
