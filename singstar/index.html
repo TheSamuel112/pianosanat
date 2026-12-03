@@ -2,490 +2,434 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ilmankin sua – SingStar live</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120c22">
+<title>Ilmankin sua – SingStar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: karaokeillan lava, selkeä harjoitustyökalu puhelimelle
-   IDEA: SingStarin nuottikaista – nuotit liukuvat, oma ääni piirtyy livenä niiden päälle
-   PICTURE: koko leveyden nuottikaista
-   COLOUR and TYPE: syvä violetti lava, kultaiset nuotit, vihreä/keltainen/punainen osumille; Rubik
-   LAYOUT: kaista, sanat, rivivalitsin ja isot napit, tulokset ja tallennetut otot alla */
-:root{color-scheme:dark;--bg:#120c22;--bg2:#1c1336;--ink:#f3eefe;--dim:#a99cc9;--line:#2e2350;--gold:#ffbf47;--hit:#4ade80;--close:#facc15;--miss:#fb7185;--me:#8be9ff}
-*{box-sizing:border-box;min-width:0}
+/* VOICE: karaokeilta, iso ja selkeä puhelimessa
+   IDEA: SingStarin nuottikaista – palkit syttyvät kun osut, sävelpallo näyttää missä ääni on juuri nyt
+   PICTURE: nuottikaista täyttää ruudun
+   COLOUR and TYPE: syvä violetti lava, kultaiset nuotit, vihreä/keltainen osumille; Rubik
+   LAYOUT: kaista, sanat, iso pääpainike ja rivinvalinta; asetukset piilossa */
+:root{color-scheme:dark;--bg:#120c22;--bg2:#1c1336;--ink:#f3eefe;--dim:#a99cc9;--gold:#ffbf47;--hit:#4ade80;--close:#facc15;--miss:#fb7185;--me:#8be9ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:30px}
-header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px max(4vw,14px) 8px}
-h1{font-size:clamp(22px,4vw,32px);line-height:1.05;margin:0;font-weight:700}
-.meta{color:var(--dim);font-size:14px}
-.stage{position:relative;margin:0 max(2vw,8px);border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 30% 0%,#2a1b52 0%,var(--bg2) 55%,#0d0918 100%);height:clamp(230px,42vh,460px);box-shadow:inset 0 0 0 1px #ffffff12}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 24px env(safe-area-inset-left)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 6px}
+h1{font-size:20px;line-height:1.1;margin:0;font-weight:700}
+.score{font-weight:700;font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 0 12px #ffbf4766;text-align:right;line-height:1}
+.score small{display:block;font-size:11px;color:var(--dim);font-weight:400;text-shadow:none;margin-top:2px}
+.stage{position:relative;margin:0 8px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 30% 0%,#2a1b52 0%,var(--bg2) 55%,#0d0918 100%);height:clamp(250px,48vh,520px);box-shadow:inset 0 0 0 1px #ffffff12;touch-action:pan-y}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.pill{position:absolute;left:12px;top:10px;font-size:13px;color:var(--dim);background:#0008;padding:3px 10px;border-radius:99px}
-.live{position:absolute;right:12px;top:8px;text-align:right;font-weight:700;font-size:22px;color:var(--gold);text-shadow:0 0 12px #ffbf4766}
-.live small{display:block;font-size:12px;font-weight:400;color:var(--dim);text-shadow:none}
-.lvl{position:absolute;left:12px;bottom:10px;width:90px;height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden}
-.lvl i{display:block;height:100%;width:0;background:var(--me)}
-.lyr{margin:10px max(4vw,14px) 0;min-height:62px}
-.lyr .a{font-size:clamp(19px,3.4vw,26px);font-weight:500;line-height:1.25}
-.lyr .b{font-size:15px;color:var(--dim);margin-top:2px}
+.pill{position:absolute;left:10px;top:8px;font-size:12px;color:var(--dim);background:#0009;padding:3px 10px;border-radius:99px}
+.lvl{position:absolute;right:10px;top:10px;width:70px;height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:var(--me);transition:width .06s linear}
+.flash{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.9);font-size:clamp(30px,8vw,54px);font-weight:700;color:var(--gold);text-shadow:0 0 24px #ffbf4799;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
+.flash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.lyr{margin:10px 14px 0;min-height:64px;text-align:center}
+.lyr .a{font-size:clamp(20px,5.2vw,30px);font-weight:500;line-height:1.25}
+.lyr .b{font-size:15px;color:var(--dim);margin-top:3px}
 .lyr .s{color:#ffffff59}.lyr .s.on{color:var(--gold)}.lyr .s.done{color:var(--ink)}
-.tools{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:10px max(4vw,14px) 0}
+.ctl{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;margin:12px 10px 0;align-items:stretch}
+.ctl .nb{font:inherit;font-size:22px;border-radius:16px;border:1px solid #ffffff26;background:var(--bg2);color:var(--ink);min-height:60px;cursor:pointer}
+.go{font:inherit;font-size:20px;font-weight:700;border:0;border-radius:16px;background:var(--gold);color:#1a1208;min-height:60px;cursor:pointer;box-shadow:0 6px 24px #ffbf4733}
+.go.stop{background:#fb7185;color:#2a0a10}
+.linetxt{margin:8px 14px 0;text-align:center;color:var(--dim);font-size:14px}
+.row2{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;margin:10px 10px 0}
 .seg{display:inline-flex;border-radius:12px;overflow:hidden;border:1px solid #ffffff26}
 .seg button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:var(--bg2);color:var(--dim);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--gold);color:#1a1208;font-weight:500}
 select,.btn{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid #ffffff26;background:var(--bg2);color:var(--ink);padding:0 12px}
-.btn{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn.main{background:var(--gold);color:#1a1208;border:0;font-weight:700;min-width:120px}
-.btn.mic{background:#8be9ff22;border-color:#8be9ff66}
-.btn:disabled{opacity:.45;cursor:default}
-.nav{display:flex;gap:8px;align-items:center;width:100%}
-.nav select{flex:1}
-.nav .btn{flex:none;width:48px;padding:0}
+.btn{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
 label.f{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
-input[type=range]{accent-color:var(--gold);width:120px}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
-.btn:focus-visible,select:focus-visible,.seg button:focus-visible,.track:focus-visible{outline:3px solid var(--me);outline-offset:2px}
-.bar{margin:10px max(2vw,8px) 0;display:flex;align-items:center;gap:12px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+input[type=range]{accent-color:var(--gold);width:130px}
+button:focus-visible,select:focus-visible,.btn:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+.hint{font-size:14px;color:var(--dim);margin:10px 14px 0;text-align:center}
+.hint.warn{color:#ffd27a}
+.bar{margin:10px 10px 0;display:flex;align-items:center;gap:10px}
 .track{position:relative;flex:1;height:44px;cursor:pointer;touch-action:none}
-.rail,.fill{position:absolute;left:0;top:20px;height:5px;border-radius:3px}
-.rail{right:0;background:var(--line)}.fill{background:var(--gold);width:0}
-.mk{position:absolute;top:28px;font-size:11px;color:var(--dim);white-space:nowrap;border-left:1px solid var(--dim);padding-left:3px;line-height:1.2}
-.time{flex:none;font-variant-numeric:tabular-nums;color:var(--dim);font-size:14px;white-space:nowrap}
-.hint{font-size:14px;color:var(--dim);margin:8px max(4vw,14px) 0}
-.card{margin:14px max(4vw,14px) 0;padding:14px 16px;border-radius:16px;background:var(--bg2);box-shadow:inset 0 0 0 1px #ffffff12}
-.big{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
-.big b{font-size:clamp(34px,8vw,48px);line-height:1;color:var(--gold)}
+.rail,.fill{position:absolute;left:0;top:20px;height:5px;border-radius:3px}.rail{right:0;background:#2e2350}.fill{background:var(--gold);width:0}
+.time{font-variant-numeric:tabular-nums;color:var(--dim);font-size:14px;white-space:nowrap}
+.card{margin:14px 10px 0;padding:14px 16px;border-radius:16px;background:var(--bg2);box-shadow:inset 0 0 0 1px #ffffff12}
+.big{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.big b{font-size:44px;line-height:1;color:var(--gold)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;font-size:14px}
 .chip{padding:3px 10px;border-radius:99px;background:#ffffff10;white-space:nowrap}
 .chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .verdict{font-size:15px;margin:6px 0 10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
 .takes{display:grid;gap:10px;margin-top:8px}
 .take{display:grid;gap:6px;padding:10px;border-radius:12px;background:#ffffff08}
 .take .h{display:flex;justify-content:space-between;gap:8px;font-size:15px}
 .take .h span:last-child{color:var(--gold);font-weight:700;white-space:nowrap}
 .take audio{width:100%;height:40px}
-.take .row{display:flex;gap:8px;flex-wrap:wrap}
 h2{font-size:18px;margin:0 0 4px}
-details{margin:16px max(4vw,14px) 0;color:var(--dim);font-size:15px}
+details{margin:14px 10px 0;padding:0 6px;color:var(--dim);font-size:15px}
 summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items:center}
-@media(max-width:600px){.mk{font-size:10px}}
+.set{display:grid;gap:12px;padding:4px 0 10px}
+@media (orientation:landscape) and (max-height:520px){
+ header{padding:6px 12px 2px}h1{font-size:16px}
+ .stage{height:62vh}
+ .lyr{min-height:0;margin-top:6px}.lyr .a{font-size:20px}.lyr .b{display:none}
+ .ctl{margin-top:6px}.ctl .nb,.go{min-height:48px}
+}
 </style>
 </head>
 <body>
-<header><h1>Ilmankin sua · SingStar</h1><span class="meta">Laula kuulokkeet päässä, niin näet osuuko nuotti.</span></header>
+<header><h1>Ilmankin sua · SingStar</h1><div class="score"><span id="liveN">–</span><small id="liveL">pistettä</small></div></header>
 <div class="stage" id="stage">
  <canvas id="cv"></canvas>
- <div class="pill" id="pill">Intro</div>
- <div class="live" id="live"><span id="liveN">–</span><small>pistettä</small></div>
- <div class="lvl" id="lvl" hidden><i id="lvlI"></i></div>
+ <div class="pill" id="pill">Säkeistö 1</div>
+ <div class="lvl" title="Mikrofonin taso"><i id="lvlI"></i></div>
+ <div class="flash" id="flash"></div>
 </div>
 <div class="lyr" aria-live="polite"><div class="a" id="la"></div><div class="b" id="lb"></div></div>
-<div class="tools">
- <button class="btn mic" id="micBtn">🎤 Ota mikrofoni käyttöön</button>
- <div class="seg" role="group" aria-label="Tila"><button id="mLine" aria-pressed="true">Rivi kerrallaan</button><button id="mSong" aria-pressed="false">Koko biisi</button></div>
-</div>
-<div class="tools" id="lineTools">
- <div class="nav"><button class="btn" id="prev" aria-label="Edellinen rivi">◀</button><select id="lineSel" aria-label="Rivi"></select><button class="btn" id="next" aria-label="Seuraava rivi">▶</button></div>
- <button class="btn main" id="go">▶ Laula rivi</button>
- <label class="f"><input type="checkbox" id="auto"> Toista heti uudestaan</label>
+<div class="ctl" id="lineCtl">
+ <button class="nb" id="prev" aria-label="Edellinen rivi">◀</button>
+ <button class="go" id="go">🎤 Laula rivi</button>
+ <button class="nb" id="next" aria-label="Seuraava rivi">▶</button>
 </div>
 <div class="bar" id="songBar" hidden>
- <button class="btn main" id="play" style="min-width:56px" aria-label="Soita">▶</button>
- <div class="track" id="track" tabindex="0" role="slider" aria-label="Kohta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="rail"></div><div class="fill" id="fill"></div><div id="marks"></div></div>
+ <button class="go" id="play" style="min-width:120px;min-height:52px">🎤 Laula</button>
+ <div class="track" id="track" role="slider" tabindex="0" aria-label="Kohta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="rail"></div><div class="fill" id="fill"></div></div>
  <div class="time" id="time">0:00</div>
 </div>
-<p class="hint" id="hint">Paina ensin "Ota mikrofoni käyttöön". Ilman mikrofonia voit silti kuunnella ja katsoa nuotteja.</p>
+<div class="linetxt" id="linetxt"></div>
+<div class="row2">
+ <div class="seg" role="group" aria-label="Tila"><button id="mLine" aria-pressed="true">Rivi kerrallaan</button><button id="mSong" aria-pressed="false">Koko biisi</button></div>
+ <label class="f"><input type="checkbox" id="auto"> Toista heti uudestaan</label>
+</div>
+<p class="hint" id="hint">Laita kuulokkeet päähän ja paina "Laula rivi". Puhelin kysyy ensimmäisellä kerralla lupaa mikrofoniin.</p>
 <section class="card" id="result" hidden>
- <div class="big"><b id="rScore">0</b><span id="rWhat">pistettä rivistä</span></div>
+ <div class="big"><b id="rScore">0</b><span id="rWhat"></span></div>
  <div class="chips" id="rChips"></div>
  <p class="verdict" id="rVerdict"></p>
- <div class="tools" style="margin:0"><button class="btn" id="again">↻ Uudestaan</button><button class="btn" id="nextLine">Seuraava rivi ▶</button><button class="btn" id="keep">💾 Tallenna tämä otto</button></div>
+ <div class="btns"><button class="btn" id="again">↻ Uudestaan</button><button class="btn" id="listen">▶ Kuuntele otto</button><button class="btn" id="nextLine">Seuraava rivi ▶</button><button class="btn" id="keep">💾 Tallenna otto</button></div>
+ <audio id="playback" hidden></audio>
 </section>
 <section class="card" id="saved" hidden>
  <h2>Tallennetut otot</h2>
- <p class="hint" style="margin:0">Paina "Lataa" tallentaaksesi tiedoston puhelimeen tai "Jaa" lähettääksesi sen suoraan esim. WhatsAppissa.</p>
+ <p class="hint" style="margin:0;text-align:left">Äänityksessä on vain laulu, ei taustamusiikkia. "Lataa" tallentaa tiedoston puhelimeen, "Jaa" lähettää sen esim. WhatsAppissa.</p>
  <div class="takes" id="takes"></div>
 </section>
-<div class="tools">
- <label class="f">Tausta <select id="ver"><option value="tausta">Taustaraita (ilman melodiaa)</option><option value="sunop">Melodiaversio (melodia kuuluu)</option><option value="pianov">Pianoversio</option></select></label>
- <label class="f">Äänenvoimakkuus <input type="range" id="vol" min="0" max="1" step="0.01" value="1"></label>
- <label class="f">Viive <input type="range" id="lat" min="0" max="0.4" step="0.01" value="0.12"><span id="latV">120 ms</span></label>
-</div>
-<details><summary>Näin sitä käytetään</summary>
- <p>1. Laita kuulokkeet päähän. Johdolliset ovat parhaat, koska langattomissa (AirPods) on viivettä ja niiden mikrofoni on huonompi. Ilman kuulokkeita mikrofoni kuulee taustamusiikin.</p>
- <p>2. Paina "Ota mikrofoni käyttöön" ja salli mikrofoni.</p>
- <p>3. Valitse rivi ja paina "Laula rivi". Ennen riviä soi yksi tahti alkusoittoa. Kultaiset palkit ovat nuotit, ja oma ääni piirtyy sinisenä viivana. Kun nuotti on mennyt ohi, se muuttuu vihreäksi (osui), keltaiseksi (lähellä), punaiseksi (pielessä) tai harmaaksi (ei laulettu). Oktaavilla ei ole väliä.</p>
- <p>4. Rivin jälkeen näet pisteet. Tavoite on vähintään 80 pistettä jokaisesta rivistä. Kun otto meni hyvin, paina "Tallenna tämä otto", jolloin se siirtyy listaan, josta sen voi ladata tai jakaa.</p>
- <p>Jos sininen viiva on koko ajan nuottien oikealla puolella (myöhässä), siirrä Viive-säädintä oikealle. Jos se on vasemmalla, siirrä vasemmalle.</p>
- <p>"Koko biisi" -tilassa voit laulaa mistä kohdasta tahansa, ja koko laulu äänitetään kunnes painat taukoa.</p>
+<details><summary>Asetukset</summary>
+ <div class="set">
+  <label class="f">Tausta <select id="ver"><option value="tausta">Taustaraita (ilman melodiaa)</option><option value="sunop">Melodiaversio (melodia kuuluu)</option><option value="pianov">Pianoversio</option></select></label>
+  <label class="f">Musiikin voimakkuus <input type="range" id="vol" min="0" max="1" step="0.01" value="1"></label>
+  <label class="f">Viive <input type="range" id="lat" min="0" max="0.4" step="0.01" value="0.12"><span id="latV">120 ms</span></label>
+  <span class="hint" style="margin:0;text-align:left">Viive: jos sininen viiva näkyy koko ajan nuottien oikealla puolella (myöhässä), siirrä säädintä oikealle. Langattomilla kuulokkeilla tarvitaan yleensä 200–300 ms.</span>
+ </div>
+</details>
+<details><summary>Ohjeet</summary>
+ <p>Kultaiset palkit ovat nuotit: mitä ylempänä palkki on, sitä korkeampi nuotti. Pystyviiva on "nyt". Sininen pallo näyttää, missä äänesi on juuri nyt, ja viiva jää sen perään. Kun osut nuottiin, palkki syttyy vihreäksi (tai keltaiseksi, kun olet lähellä). Oktaavilla ei ole väliä, kuten SingStarissa.</p>
+ <p>Rivi kerrallaan: valitse rivi nuolilla ja paina "Laula rivi". Ennen riviä soi yksi tahti alkusoittoa. Rivin jälkeen näet pisteet 0–100. Tavoite on vähintään 80. Hyvän oton voi tallentaa.</p>
+ <p>Laula johdolliset kuulokkeet päässä. Langattomissa kuulokkeissa on viivettä, ja ilman kuulokkeita mikrofoni kuulee musiikin.</p>
 </details>
 <audio id="au" preload="auto" playsinline></audio>
 <script id="song" type="application/json">{"notes":[[18.286,0.286,66,"Sa",0,0],[18.572,0.286,66,"non",0,1],[18.857,0.286,66,"kai",0,0],[19.143,0.286,66,"kil",0,0],[19.429,0.857,66,"le,",0,1],[20.286,0.286,69,"et",0,1],[20.572,0.571,69,"mä",0,1],[21.143,0.286,66,"pär",0,0],[21.429,0.286,64,"jään",0,1],[21.715,0.286,64,"kyl",0,0],[22.0,0.286,69,"lä",0,1],[23.143,0.286,66,"vaik",1,0],[23.429,0.286,66,"ka",1,1],[23.715,0.286,66,"sun",1,1],[24.0,0.286,66,"ku",1,0],[24.286,0.286,69,"va",1,1],[24.572,0.286,69,"on",1,1],[24.857,0.286,69,"vie",1,0],[25.143,0.286,68,"lä",1,0],[25.429,0.286,68,"kin",1,1],[25.715,0.286,68,"pöy",1,0],[26.0,0.286,71,"däl",1,0],[26.286,0.571,68,"lä",1,1],[27.715,0.286,66,"Il",2,0],[28.0,0.286,66,"man",2,1],[28.286,0.286,66,"su",2,0],[28.572,0.571,66,"a",2,1],[29.143,0.286,68,"päi",2,0],[29.429,0.286,69,"vät",2,1],[29.715,0.286,69,"on",2,1],[30.0,0.286,69,"har",2,0],[30.286,0.286,66,"maat",2,1],[30.572,0.286,64,"ja",2,1],[30.857,0.286,64,"yöt",2,1],[31.143,0.286,69,"on",2,1],[31.429,0.286,69,"pit",2,0],[31.715,0.286,68,"kät",2,1],[32.286,0.286,66,"en",3,0],[32.572,0.286,66,"kä",3,1],[32.857,0.286,68,"mä",3,1],[33.143,0.571,69,"saa",3,1],[33.715,0.286,71,"un",3,0],[34.0,0.286,69,"ta,",3,1],[34.286,0.286,68,"vaik",3,0],[34.572,0.286,68,"ka",3,1],[34.857,0.571,68,"mä",3,1],[35.429,0.286,68,"sul",3,0],[35.715,0.286,68,"jen",3,1],[36.0,0.286,66,"sil",3,0],[36.286,0.286,73,"mät",3,1],[36.857,0.286,66,"Mun",4,1],[37.143,0.286,66,"ka",4,0],[37.429,0.286,66,"ve",4,0],[37.715,0.571,66,"rit",4,1],[38.286,0.286,69,"käs",4,0],[38.572,0.286,71,"kee",4,1],[38.857,0.286,73,"mu",4,0],[39.143,0.286,73,"a",4,1],[39.429,0.286,73,"u",4,0],[39.715,0.286,73,"noh",4,0],[40.0,0.286,73,"ta",4,0],[40.286,0.286,71,"maan",4,1],[40.572,0.286,69,"sut",4,1],[41.429,0.286,74,"mut",5,1],[41.715,0.286,73,"ku",5,0],[42.0,0.286,71,"ka",5,1],[42.286,0.571,69,"nyt",5,1],[42.857,0.286,71,"sit",5,0],[43.143,0.286,69,"ten",5,1],[43.429,0.286,73,"e",5,0],[43.715,0.286,73,"nää",5,1],[44.0,0.286,71,"va",5,0],[44.286,0.286,69,"lit",5,0],[44.572,0.286,68,"see",5,1],[44.857,0.286,68,"mut",5,1],[46.0,0.286,66,"Mä",6,1],[46.286,0.286,66,"lu",6,0],[46.572,0.286,66,"en",6,1],[46.857,0.571,66,"sun",6,1],[47.429,0.286,69,"vies",6,0],[47.715,0.286,71,"tin",6,1],[48.0,0.286,73,"vie",6,0],[48.286,0.286,73,"lä",6,1],[48.572,0.286,73,"yh",6,0],[48.857,0.286,73,"den",6,1],[49.143,0.286,73,"ker",6,0],[49.429,0.286,73,"ran",6,1],[50.286,0.286,69,"ja",7,1],[50.572,0.286,69,"se",7,1],[50.857,0.286,71,"sa",7,0],[51.143,0.286,73,"tut",7,0],[51.429,0.286,74,"taa",7,1],[51.715,0.286,74,"taas",7,1],[52.0,0.286,73,"i",7,0],[52.286,0.286,71,"han",7,1],[52.572,0.286,73,"sa",7,0],[52.857,0.286,73,"man",7,1],[53.143,0.286,71,"ver",7,0],[53.429,0.286,69,"ran",7,1],[53.715,0.571,69,"~",7,0],[54.857,0.286,66,"Ja",8,1],[55.143,0.286,66,"mä",8,1],[55.428,0.286,66,"o",8,0],[55.714,0.286,66,"pin",8,1],[56.0,0.286,66,"e",8,0],[56.286,0.286,69,"lä",8,0],[56.571,0.571,73,"mään",8,1],[57.143,0.286,76,"il",8,0],[57.428,0.286,76,"man",8,0],[57.714,0.286,78,"kin",8,1],[58.0,0.286,76,"su",8,0],[58.286,0.286,78,"~",8,0],[58.571,0.286,76,"~",8,0],[58.857,0.571,73,"a",8,1],[59.428,0.286,74,"ei",9,0],[59.714,0.286,74,"kä",9,1],[60.0,0.286,74,"sun",9,1],[60.286,0.286,69,"var",9,0],[60.571,0.286,69,"jo",9,0],[60.857,0.286,69,"si",9,1],[61.143,0.286,69,"voi",9,1],[61.428,0.286,71,"e",9,0],[61.714,0.286,73,"nää",9,1],[62.0,0.286,73,"seu",9,0],[62.286,0.286,73,"raa",9,1],[62.571,0.286,71,"mu",9,0],[62.857,0.286,73,"~",9,0],[63.143,0.286,71,"~",9,0],[63.428,0.571,68,"a",9,1],[64.0,0.286,66,"Nyt",10,1],[64.286,0.286,66,"mun",10,1],[64.571,0.286,66,"o",10,0],[64.857,0.286,66,"mat",10,1],[65.143,0.286,66,"ja",10,0],[65.428,0.286,69,"lat",10,1],[65.714,0.286,73,"jak",10,0],[66.0,0.286,73,"saa",10,1],[66.286,0.286,76,"mu",10,0],[66.571,0.286,76,"a",10,1],[66.857,0.286,78,"taas",10,1],[67.143,0.286,76,"kan",10,0],[67.428,0.286,78,"~",10,0],[67.714,0.286,76,"~",10,0],[68.0,0.571,73,"taa",10,1],[68.571,0.286,74,"ja",11,1],[68.857,0.286,74,"mä",11,1],[69.143,0.571,69,"voin",11,1],[69.714,0.286,69,"vih",11,0],[70.0,0.286,71,"doin",11,1],[70.286,0.286,74,"it",11,0],[70.571,0.286,74,"sel",11,0],[70.857,0.286,73,"le",11,0],[71.143,0.286,73,"ni",11,1],[71.428,0.286,71,"an",11,0],[71.714,0.286,73,"teek",11,0],[72.0,0.286,73,"si",11,1],[72.286,0.286,69,"an",11,0],[72.571,0.571,68,"taa",11,1],[73.143,0.286,66,"Mun",12,1],[73.428,0.286,68,"va",12,0],[73.714,0.286,69,"lo",12,0],[74.0,0.286,71,"a",12,1],[74.286,0.286,73,"ei",12,1],[74.571,0.286,76,"ku",12,0],[74.857,0.286,76,"kaan",12,1],[75.143,0.286,78,"voi",12,1],[75.428,0.286,76,"e",12,0],[75.714,0.286,76,"nää",12,1],[76.0,0.286,78,"sam",12,0],[76.286,0.286,76,"mut",12,0],[76.571,0.286,78,"~",12,0],[76.857,0.286,76,"~",12,0],[77.143,0.571,73,"taa",12,1],[78.0,0.286,74,"ei",13,0],[78.286,0.286,69,"kä",13,1],[78.571,0.286,71,"sun",13,1],[78.857,0.286,69,"sa",13,0],[79.143,0.286,69,"nat",13,1],[79.428,0.571,71,"voi",13,1],[80.0,0.286,73,"mu",13,0],[80.286,0.286,73,"a",13,1],[80.571,0.286,73,"e",13,0],[80.857,0.286,73,"nää",13,1],[81.143,0.286,68,"sa",13,0],[81.428,0.286,68,"tut",13,0],[81.714,0.571,71,"taa",13,1],[82.286,0.286,66,"En",14,0],[82.571,0.143,66,"kä",14,1],[82.714,0.143,66,"mä",14,1],[82.857,0.286,69,"e",14,0],[83.143,0.286,69,"nää",14,1],[83.428,0.286,73,"e",14,0],[83.714,0.286,73,"des",14,1],[84.0,0.286,76,"tar",14,0],[84.286,0.286,76,"vit",14,0],[84.571,0.286,76,"se",14,1],[84.857,0.286,76,"su",14,0],[85.143,0.286,76,"a",14,1],[85.428,0.286,76,"ta",14,0],[85.714,0.286,78,"~",14,0],[86.0,0.286,76,"~",14,0],[86.286,0.571,73,"kas",14,1],[86.857,0.286,74,"ja",15,1],[87.143,0.286,74,"nyt",15,1],[87.428,0.286,71,"saa",15,1],[87.714,0.286,71,"se",15,1],[88.0,0.286,69,"toi",15,0],[88.286,0.286,69,"nen",15,1],[88.571,0.286,71,"tyt",15,0],[88.857,0.286,71,"tö",15,1],[89.143,0.286,73,"ol",15,0],[89.428,0.286,73,"la",15,1],[89.714,0.286,71,"sul",15,0],[90.0,0.286,69,"le",15,1],[90.286,0.286,68,"ra",15,0],[90.571,0.857,68,"kas",15,1],[110.0,0.286,66,"Mä",16,1],[110.285,0.571,66,"näin",16,1],[110.857,0.286,66,"tei",16,0],[111.143,0.286,68,"dät",16,1],[111.428,0.286,68,"ei",16,0],[111.714,0.286,69,"len",16,1],[112.0,0.286,69,"kä",16,0],[112.285,0.286,69,"si",16,1],[112.571,0.286,66,"kä",16,0],[112.857,0.286,64,"des",16,0],[113.143,0.571,64,"sä",16,1],[114.285,0.286,66,"ja",17,1],[114.571,0.286,66,"mä",17,1],[114.857,0.286,66,"hy",17,0],[115.143,0.286,66,"myi",17,0],[115.428,0.286,66,"lin",17,1],[115.714,0.286,69,"vaan",17,1],[116.0,0.286,69,"en",17,0],[116.285,0.286,69,"kä",17,1],[116.571,0.286,68,"ol",17,0],[116.857,0.286,68,"lu",17,1],[117.143,0.286,68,"hä",17,0],[117.428,0.286,71,"däs",17,0],[117.714,0.571,68,"sä",17,1],[119.143,0.286,66,"Mä",18,1],[119.428,0.286,66,"py",18,0],[119.714,0.286,66,"syn",18,1],[120.0,0.571,66,"nyt",18,1],[120.571,0.286,68,"vih",18,0],[120.857,0.286,69,"doin",18,1],[121.143,0.571,69,"ka",18,0],[121.714,0.286,66,"sas",18,0],[122.0,0.857,64,"sa",18,1],[123.428,0.286,66,"ei",19,0],[123.714,0.286,66,"kä",19,1],[124.0,0.286,68,"mun",19,1],[124.285,0.286,69,"tar",19,0],[124.571,0.286,69,"vii",19,1],[124.857,0.286,71,"e",19,0],[125.143,0.286,69,"nää",19,1],[125.428,0.286,68,"it",19,0],[125.714,0.571,68,"kee",19,1],[126.285,0.286,68,"sa",19,0],[126.571,0.286,71,"las",19,0],[126.857,0.571,68,"sa",19,1],[128.0,0.286,66,"Kaik",20,0],[128.285,0.286,66,"ki",20,1],[128.571,0.286,66,"sa",20,0],[128.857,0.286,66,"noo,",20,1],[129.143,0.286,66,"et",20,1],[129.428,0.286,68,"mä",20,1],[129.714,0.286,69,"näy",20,0],[130.0,0.286,71,"tän",20,1],[130.285,0.286,73,"hy",20,0],[130.571,0.286,73,"väl",20,0],[130.857,1.143,73,"tä",20,1],[133.143,0.286,74,"ja",21,1],[133.428,0.286,73,"mä",21,1],[133.714,0.286,71,"hy",21,0],[134.0,0.286,69,"myi",21,0],[134.285,0.286,71,"len",21,1],[134.571,0.286,69,"taas",21,1],[134.857,0.286,73,"jos",21,0],[135.143,0.286,71,"tain",21,1],[135.428,0.286,68,"sy",21,0],[135.714,0.286,71,"väl",21,0],[136.0,0.571,68,"tä",21,1],[137.428,0.286,66,"Mä",22,1],[137.714,0.286,66,"pois",22,0],[138.0,0.286,66,"tin",22,1],[138.285,0.286,66,"vih",22,0],[138.571,0.286,68,"doin",22,1],[138.857,0.286,69,"ei",22,0],[139.143,0.286,71,"len",22,1],[139.428,0.286,73,"il",22,0],[139.714,0.286,73,"lal",22,0],[140.0,0.286,73,"la",22,1],[140.285,0.286,73,"sun",22,1],[140.571,0.286,73,"nu",22,0],[140.857,0.286,73,"me",22,0],[141.143,0.286,69,"ron",22,1],[141.714,0.286,69,"ja",23,1],[142.0,0.286,69,"vii",23,0],[142.285,0.286,71,"mein",23,1],[142.571,0.286,73,"oon",23,1],[142.857,0.286,74,"hy",23,0],[143.143,0.286,74,"väk",23,0],[143.428,0.286,73,"sy",23,0],[143.714,0.286,71,"nyt",23,1],[144.0,0.286,73,"tä",23,0],[144.285,0.286,73,"män",23,1],[144.571,0.286,73,"mei",23,0],[144.857,0.286,73,"dän",23,1],[145.143,0.286,71,"e",23,0],[145.428,0.286,69,"ron",23,1],[145.714,0.571,68,"~",23,0],[146.286,0.286,66,"Ja",24,1],[146.572,0.286,66,"mä",24,1],[146.857,0.286,66,"o",24,0],[147.143,0.286,66,"pin",24,1],[147.429,0.286,66,"e",24,0],[147.715,0.286,69,"lä",24,0],[148.0,0.571,73,"mään",24,1],[148.572,0.286,76,"il",24,0],[148.857,0.286,76,"man",24,0],[149.143,0.286,78,"kin",24,1],[149.429,0.286,76,"su",24,0],[149.715,0.286,78,"~",24,0],[150.0,0.286,76,"~",24,0],[150.286,0.571,73,"a",24,1],[150.857,0.286,74,"ei",25,0],[151.143,0.286,74,"kä",25,1],[151.429,0.286,74,"sun",25,1],[151.715,0.286,69,"var",25,0],[152.0,0.286,69,"jo",25,0],[152.286,0.286,69,"si",25,1],[152.572,0.286,69,"voi",25,1],[152.857,0.286,71,"e",25,0],[153.143,0.286,73,"nää",25,1],[153.429,0.286,73,"seu",25,0],[153.715,0.286,73,"raa",25,1],[154.0,0.286,71,"mu",25,0],[154.286,0.286,73,"~",25,0],[154.572,0.286,71,"~",25,0],[154.857,0.571,68,"a",25,1],[155.429,0.286,66,"Nyt",26,1],[155.715,0.286,66,"mun",26,1],[156.0,0.286,66,"o",26,0],[156.286,0.286,66,"mat",26,1],[156.572,0.286,66,"ja",26,0],[156.857,0.286,69,"lat",26,1],[157.143,0.286,73,"jak",26,0],[157.429,0.286,73,"saa",26,1],[157.715,0.286,76,"mu",26,0],[158.0,0.286,76,"a",26,1],[158.286,0.286,78,"taas",26,1],[158.572,0.286,76,"kan",26,0],[158.857,0.286,78,"~",26,0],[159.143,0.286,76,"~",26,0],[159.429,0.571,73,"taa",26,1],[160.0,0.286,74,"ja",27,1],[160.286,0.286,74,"mä",27,1],[160.572,0.571,69,"voin",27,1],[161.143,0.286,69,"vih",27,0],[161.429,0.286,71,"doin",27,1],[161.715,0.286,74,"it",27,0],[162.0,0.286,74,"sel",27,0],[162.286,0.286,73,"le",27,0],[162.572,0.286,73,"ni",27,1],[162.857,0.286,71,"an",27,0],[163.143,0.286,73,"teek",27,0],[163.429,0.286,73,"si",27,1],[163.715,0.286,69,"an",27,0],[164.0,0.571,68,"taa",27,1],[164.572,0.286,66,"Mun",28,1],[164.857,0.286,68,"va",28,0],[165.143,0.286,69,"lo",28,0],[165.429,0.286,71,"a",28,1],[165.715,0.286,73,"ei",28,1],[166.0,0.286,76,"ku",28,0],[166.286,0.286,76,"kaan",28,1],[166.572,0.286,78,"voi",28,1],[166.857,0.286,76,"e",28,0],[167.143,0.286,76,"nää",28,1],[167.429,0.286,78,"sam",28,0],[167.715,0.286,76,"mut",28,0],[168.0,0.286,78,"~",28,0],[168.286,0.286,76,"~",28,0],[168.572,0.571,73,"taa",28,1],[169.429,0.286,74,"ei",29,0],[169.715,0.286,69,"kä",29,1],[170.0,0.286,71,"sun",29,1],[170.286,0.286,69,"sa",29,0],[170.572,0.286,69,"nat",29,1],[170.857,0.571,71,"voi",29,1],[171.429,0.286,73,"mu",29,0],[171.715,0.286,73,"a",29,1],[172.0,0.286,73,"e",29,0],[172.286,0.286,73,"nää",29,1],[172.572,0.286,68,"sa",29,0],[172.857,0.286,68,"tut",29,0],[173.143,0.571,71,"taa",29,1],[173.715,0.286,66,"En",30,0],[174.0,0.143,66,"kä",30,1],[174.143,0.143,66,"mä",30,1],[174.286,0.286,69,"e",30,0],[174.572,0.286,69,"nää",30,1],[174.857,0.286,73,"e",30,0],[175.143,0.286,73,"des",30,1],[175.429,0.286,76,"tar",30,0],[175.715,0.286,76,"vit",30,0],[176.0,0.286,76,"se",30,1],[176.286,0.286,76,"su",30,0],[176.572,0.286,76,"a",30,1],[176.857,0.286,76,"ta",30,0],[177.143,0.286,78,"~",30,0],[177.429,0.286,76,"~",30,0],[177.715,0.571,73,"kas",30,1],[178.286,0.286,74,"ja",31,1],[178.572,0.286,74,"nyt",31,1],[178.857,0.286,71,"saa",31,1],[179.143,0.286,71,"se",31,1],[179.429,0.286,69,"toi",31,0],[179.715,0.286,69,"nen",31,1],[180.0,0.286,71,"tyt",31,0],[180.286,0.286,71,"tö",31,1],[180.572,0.286,73,"ol",31,0],[180.857,0.286,73,"la",31,1],[181.143,0.286,71,"sul",31,0],[181.429,0.286,69,"le",31,1],[181.715,0.286,68,"ra",31,0],[182.0,0.857,68,"kas",31,1],[182.857,0.286,73,"Luu",32,0],[183.143,0.286,73,"lin,",32,1],[183.428,0.286,73,"et",32,0],[183.714,0.286,73,"ten",32,1],[184.0,0.571,73,"mä",32,1],[184.571,0.286,76,"i",32,0],[184.857,0.286,80,"ki",32,0],[185.143,0.571,81,"nä",32,1],[185.714,0.286,80,"sel",32,0],[186.0,0.286,78,"vi",32,0],[186.286,0.571,76,"ä",32,1],[186.857,0.286,76,"täs",32,0],[187.143,0.286,74,"tä",32,1],[187.428,0.286,74,"mut",33,1],[187.714,0.286,74,"mä",33,1],[188.0,0.286,76,"löy",33,0],[188.286,0.286,74,"sin",33,1],[188.571,0.286,69,"tie",33,0],[188.857,0.286,69,"ni",33,1],[189.143,0.286,71,"u",33,0],[189.428,0.286,73,"los",33,1],[189.714,0.286,68,"pi",33,0],[190.0,0.571,71,"me",33,0],[190.571,0.286,71,"äs",33,0],[190.857,0.286,73,"~",33,0],[191.143,0.286,71,"~",33,0],[191.428,0.571,68,"tä",33,1],[192.286,0.286,69,"Mä",34,1],[192.571,0.286,69,"sel",34,0],[192.857,0.286,69,"vi",34,0],[193.143,0.571,69,"sin",34,1],[193.714,0.286,73,"sii",34,0],[194.0,0.286,73,"tä",34,1],[194.286,0.286,76,"vah",34,0],[194.571,0.286,76,"vem",34,0],[194.857,0.286,74,"pa",34,0],[195.143,1.143,73,"na",34,1],[196.857,0.286,69,"ja",35,1],[197.143,0.286,71,"nyt",35,1],[197.428,0.286,73,"mä",35,1],[197.714,0.286,74,"len",35,0],[198.0,0.286,74,"nän",35,1],[198.286,0.571,74,"taas",35,1],[198.857,0.286,76,"va",35,0],[199.143,0.286,76,"~",35,0],[199.428,0.286,80,"paa",35,0],[199.714,0.286,80,"~",35,0],[200.0,0.286,85,"na",35,1],[200.286,0.857,85,"~",35,0],[201.429,0.286,66,"Ja",36,1],[201.714,0.286,66,"mä",36,1],[202.0,0.286,66,"pär",36,0],[202.286,0.286,66,"jään",36,1],[202.572,0.286,69,"hy",36,0],[202.857,0.571,73,"vin",36,1],[203.429,0.286,76,"il",36,0],[203.714,0.286,76,"man",36,0],[204.0,0.286,78,"kin",36,1],[204.286,0.286,76,"su",36,0],[204.572,0.286,78,"~",36,0],[204.857,0.286,76,"~",36,0],[205.143,0.571,73,"a",36,1],[205.714,0.286,74,"ei",37,0],[206.0,0.286,74,"kä",37,1],[206.286,0.286,74,"men",37,0],[206.572,0.286,69,"neet",37,1],[206.857,0.286,69,"e",37,0],[207.143,0.286,69,"nää",37,1],[207.429,0.286,69,"voi",37,1],[207.714,0.286,71,"pi",37,0],[208.0,0.286,73,"dä",37,0],[208.286,0.286,73,"tel",37,0],[208.572,0.286,73,"lä",37,1],[208.857,0.286,71,"mu",37,0],[209.143,0.286,73,"~",37,0],[209.429,0.286,71,"~",37,0],[209.714,0.571,68,"a",37,1],[210.286,0.286,66,"Ja",38,1],[210.572,0.286,66,"mun",38,1],[210.857,0.286,66,"sii",38,0],[211.143,0.286,66,"vet",38,1],[211.429,0.286,66,"jak",38,0],[211.714,0.286,69,"saa",38,1],[212.0,0.286,73,"taas",38,1],[212.286,0.286,73,"kor",38,0],[212.572,0.286,76,"ke",38,0],[212.857,0.286,76,"al",38,0],[213.143,0.286,78,"le",38,1],[213.429,0.286,76,"kan",38,0],[213.714,0.286,78,"~",38,0],[214.0,0.286,76,"~",38,0],[214.286,0.571,73,"taa",38,1],[214.857,0.286,74,"ja",39,1],[215.143,0.286,74,"mä",39,1],[215.429,0.571,69,"voin",39,1],[216.0,0.286,69,"vih",39,0],[216.286,0.286,71,"doin",39,1],[216.572,0.286,74,"sul",39,0],[216.857,0.286,74,"le",39,0],[217.143,0.571,73,"kin",39,1],[217.714,0.286,71,"an",39,0],[218.0,0.286,73,"teek",39,0],[218.286,0.286,73,"si",39,1],[218.572,0.286,69,"an",39,0],[218.857,0.571,68,"taa",39,1],[219.429,0.143,66,"Ja",40,1],[219.572,0.143,66,"nyt",40,1],[219.714,0.286,68,"mä",40,1],[220.0,0.286,69,"o",40,0],[220.286,0.286,71,"saan",40,1],[220.572,0.286,73,"taas",40,1],[220.857,0.286,76,"it",40,0],[221.143,0.286,76,"se",40,0],[221.429,0.286,78,"ä",40,0],[221.714,0.286,76,"ni",40,0],[222.0,0.286,76,"kin",40,1],[222.286,0.286,78,"ra",40,0],[222.572,0.286,76,"kas",40,0],[222.857,0.286,78,"~",40,0],[223.143,0.286,76,"~",40,0],[223.429,0.571,73,"taa",40,1],[224.286,0.286,74,"ku",41,0],[224.572,0.286,69,"kaan",41,1],[224.857,0.286,71,"ei",41,1],[225.143,0.286,69,"voi",41,1],[225.429,0.286,69,"e",41,0],[225.714,0.286,71,"nää",41,1],[226.0,0.286,71,"mun",41,1],[226.286,0.286,73,"heh",41,0],[226.572,0.286,73,"ku",41,0],[226.857,0.286,73,"a",41,0],[227.143,0.286,73,"ni",41,1],[227.429,0.286,68,"va",41,0],[227.714,0.286,68,"ras",41,0],[228.0,0.571,71,"taa",41,1],[228.572,0.286,66,"Mä",42,1],[228.857,0.286,66,"jat",42,0],[229.143,0.286,69,"kan",42,1],[229.429,0.286,69,"nyt",42,1],[229.714,0.286,73,"e",42,0],[230.0,0.286,73,"teen",42,0],[230.286,0.286,76,"päin,",42,1],[230.572,0.143,76,"en",42,0],[230.714,0.143,76,"kä",42,1],[230.857,0.286,76,"e",42,0],[231.143,0.286,76,"nää",42,1],[231.429,0.143,76,"kat",42,0],[231.572,0.143,76,"so",42,1],[231.714,0.286,76,"ta",42,0],[232.0,0.286,78,"~",42,0],[232.286,0.286,76,"~",42,0],[232.572,0.571,73,"kas",42,1],[233.143,0.286,74,"ja",43,1],[233.429,0.286,74,"nyt",43,1],[233.714,0.286,71,"saa",43,1],[234.0,0.286,71,"se",43,1],[234.286,0.286,69,"toi",43,0],[234.572,0.286,69,"nen",43,1],[234.857,0.286,71,"tyt",43,0],[235.143,0.286,71,"tö",43,1],[235.429,0.286,73,"ol",43,0],[235.714,0.286,73,"la",43,1],[236.0,0.286,71,"sul",43,0],[236.286,0.286,69,"le",43,1],[236.572,0.286,68,"ra",43,0],[236.857,0.857,68,"kas",43,1]],"lines":[{"s":"Säkeistö 1","t0":18.286,"t1":22.286,"y":[["Sa",18.286,18.571,0],["non",18.571,18.857,1],["kai",18.857,19.143,0],["kil",19.143,19.429,0],["le,",19.429,20.286,1],["et",20.286,20.571,1],["mä",20.571,21.143,1],["pär",21.143,21.429,0],["jään",21.429,21.714,1],["kyl",21.714,22.0,0],["lä",22.0,22.286,1]]},{"s":"Säkeistö 1","t0":23.143,"t1":26.857,"y":[["vaik",23.143,23.429,0],["ka",23.429,23.714,1],["sun",23.714,24.0,1],["ku",24.0,24.286,0],["va",24.286,24.571,1],["on",24.571,24.857,1],["vie",24.857,25.143,0],["lä",25.143,25.429,0],["kin",25.429,25.714,1],["pöy",25.714,26.0,0],["däl",26.0,26.286,0],["lä",26.286,26.857,1]]},{"s":"Säkeistö 1","t0":27.714,"t1":32.0,"y":[["Il",27.714,28.0,0],["man",28.0,28.286,1],["su",28.286,28.571,0],["a",28.571,29.143,1],["päi",29.143,29.429,0],["vät",29.429,29.714,1],["on",29.714,30.0,1],["har",30.0,30.286,0],["maat",30.286,30.571,1],["ja",30.571,30.857,1],["yöt",30.857,31.143,1],["on",31.143,31.429,1],["pit",31.429,31.714,0],["kät",31.714,32.0,1]]},{"s":"Säkeistö 1","t0":32.286,"t1":36.571,"y":[["en",32.286,32.571,0],["kä",32.571,32.857,1],["mä",32.857,33.143,1],["saa",33.143,33.714,1],["un",33.714,34.0,0],["ta,",34.0,34.286,1],["vaik",34.286,34.571,0],["ka",34.571,34.857,1],["mä",34.857,35.429,1],["sul",35.429,35.714,0],["jen",35.714,36.0,1],["sil",36.0,36.286,0],["mät",36.286,36.571,1]]},{"s":"Säkeistö 1","t0":36.857,"t1":40.857,"y":[["Mun",36.857,37.143,1],["ka",37.143,37.429,0],["ve",37.429,37.714,0],["rit",37.714,38.286,1],["käs",38.286,38.571,0],["kee",38.571,38.857,1],["mu",38.857,39.143,0],["a",39.143,39.429,1],["u",39.429,39.714,0],["noh",39.714,40.0,0],["ta",40.0,40.286,0],["maan",40.286,40.571,1],["sut",40.571,40.857,1]]},{"s":"Säkeistö 1","t0":41.429,"t1":45.143,"y":[["mut",41.429,41.714,1],["ku",41.714,42.0,0],["ka",42.0,42.286,1],["nyt",42.286,42.857,1],["sit",42.857,43.143,0],["ten",43.143,43.429,1],["e",43.429,43.714,0],["nää",43.714,44.0,1],["va",44.0,44.286,0],["lit",44.286,44.571,0],["see",44.571,44.857,1],["mut",44.857,45.143,1]]},{"s":"Säkeistö 1","t0":46.0,"t1":49.714,"y":[["Mä",46.0,46.286,1],["lu",46.286,46.571,0],["en",46.571,46.857,1],["sun",46.857,47.429,1],["vies",47.429,47.714,0],["tin",47.714,48.0,1],["vie",48.0,48.286,0],["lä",48.286,48.571,1],["yh",48.571,48.857,0],["den",48.857,49.143,1],["ker",49.143,49.429,0],["ran",49.429,49.714,1]]},{"s":"Säkeistö 1","t0":50.286,"t1":54.286,"y":[["ja",50.286,50.571,1],["se",50.571,50.857,1],["sa",50.857,51.143,0],["tut",51.143,51.429,0],["taa",51.429,51.714,1],["taas",51.714,52.0,1],["i",52.0,52.286,0],["han",52.286,52.571,1],["sa",52.571,52.857,0],["man",52.857,53.143,1],["ver",53.143,53.429,0],["ran",53.429,54.286,1]]},{"s":"Kertsi","t0":54.857,"t1":59.429,"y":[["Ja",54.857,55.143,1],["mä",55.143,55.429,1],["o",55.429,55.714,0],["pin",55.714,56.0,1],["e",56.0,56.286,0],["lä",56.286,56.571,0],["mään",56.571,57.143,1],["il",57.143,57.429,0],["man",57.429,57.714,0],["kin",57.714,58.0,1],["su",58.0,58.857,0],["a",58.857,59.429,1]]},{"s":"Kertsi","t0":59.429,"t1":64.0,"y":[["ei",59.429,59.714,0],["kä",59.714,60.0,1],["sun",60.0,60.286,1],["var",60.286,60.571,0],["jo",60.571,60.857,0],["si",60.857,61.143,1],["voi",61.143,61.429,1],["e",61.429,61.714,0],["nää",61.714,62.0,1],["seu",62.0,62.286,0],["raa",62.286,62.571,1],["mu",62.571,63.429,0],["a",63.429,64.0,1]]},{"s":"Kertsi","t0":64.0,"t1":68.571,"y":[["Nyt",64.0,64.286,1],["mun",64.286,64.571,1],["o",64.571,64.857,0],["mat",64.857,65.143,1],["ja",65.143,65.429,0],["lat",65.429,65.714,1],["jak",65.714,66.0,0],["saa",66.0,66.286,1],["mu",66.286,66.571,0],["a",66.571,66.857,1],["taas",66.857,67.143,1],["kan",67.143,68.0,0],["taa",68.0,68.571,1]]},{"s":"Kertsi","t0":68.571,"t1":73.143,"y":[["ja",68.571,68.857,1],["mä",68.857,69.143,1],["voin",69.143,69.714,1],["vih",69.714,70.0,0],["doin",70.0,70.286,1],["it",70.286,70.571,0],["sel",70.571,70.857,0],["le",70.857,71.143,0],["ni",71.143,71.429,1],["an",71.429,71.714,0],["teek",71.714,72.0,0],["si",72.0,72.286,1],["an",72.286,72.571,0],["taa",72.571,73.143,1]]},{"s":"Kertsi","t0":73.143,"t1":77.714,"y":[["Mun",73.143,73.429,1],["va",73.429,73.714,0],["lo",73.714,74.0,0],["a",74.0,74.286,1],["ei",74.286,74.571,1],["ku",74.571,74.857,0],["kaan",74.857,75.143,1],["voi",75.143,75.429,1],["e",75.429,75.714,0],["nää",75.714,76.0,1],["sam",76.0,76.286,0],["mut",76.286,77.143,0],["taa",77.143,77.714,1]]},{"s":"Kertsi","t0":78.0,"t1":82.286,"y":[["ei",78.0,78.286,0],["kä",78.286,78.571,1],["sun",78.571,78.857,1],["sa",78.857,79.143,0],["nat",79.143,79.429,1],["voi",79.429,80.0,1],["mu",80.0,80.286,0],["a",80.286,80.571,1],["e",80.571,80.857,0],["nää",80.857,81.143,1],["sa",81.143,81.429,0],["tut",81.429,81.714,0],["taa",81.714,82.286,1]]},{"s":"Kertsi","t0":82.286,"t1":86.857,"y":[["En",82.286,82.571,0],["kä",82.571,82.714,1],["mä",82.714,82.857,1],["e",82.857,83.143,0],["nää",83.143,83.429,1],["e",83.429,83.714,0],["des",83.714,84.0,1],["tar",84.0,84.286,0],["vit",84.286,84.571,0],["se",84.571,84.857,1],["su",84.857,85.143,0],["a",85.143,85.429,1],["ta",85.429,86.286,0],["kas",86.286,86.857,1]]},{"s":"Kertsi","t0":86.857,"t1":91.429,"y":[["ja",86.857,87.143,1],["nyt",87.143,87.429,1],["saa",87.429,87.714,1],["se",87.714,88.0,1],["toi",88.0,88.286,0],["nen",88.286,88.571,1],["tyt",88.571,88.857,0],["tö",88.857,89.143,1],["ol",89.143,89.429,0],["la",89.429,89.714,1],["sul",89.714,90.0,0],["le",90.0,90.286,1],["ra",90.286,90.571,0],["kas",90.571,91.429,1]]},{"s":"Säkeistö 2","t0":110.0,"t1":113.714,"y":[["Mä",110.0,110.286,1],["näin",110.286,110.857,1],["tei",110.857,111.143,0],["dät",111.143,111.429,1],["ei",111.429,111.714,0],["len",111.714,112.0,1],["kä",112.0,112.286,0],["si",112.286,112.571,1],["kä",112.571,112.857,0],["des",112.857,113.143,0],["sä",113.143,113.714,1]]},{"s":"Säkeistö 2","t0":114.286,"t1":118.286,"y":[["ja",114.286,114.571,1],["mä",114.571,114.857,1],["hy",114.857,115.143,0],["myi",115.143,115.429,0],["lin",115.429,115.714,1],["vaan",115.714,116.0,1],["en",116.0,116.286,0],["kä",116.286,116.571,1],["ol",116.571,116.857,0],["lu",116.857,117.143,1],["hä",117.143,117.429,0],["däs",117.429,117.714,0],["sä",117.714,118.286,1]]},{"s":"Säkeistö 2","t0":119.143,"t1":122.857,"y":[["Mä",119.143,119.429,1],["py",119.429,119.714,0],["syn",119.714,120.0,1],["nyt",120.0,120.571,1],["vih",120.571,120.857,0],["doin",120.857,121.143,1],["ka",121.143,121.714,0],["sas",121.714,122.0,0],["sa",122.0,122.857,1]]},{"s":"Säkeistö 2","t0":123.429,"t1":127.429,"y":[["ei",123.429,123.714,0],["kä",123.714,124.0,1],["mun",124.0,124.286,1],["tar",124.286,124.571,0],["vii",124.571,124.857,1],["e",124.857,125.143,0],["nää",125.143,125.429,1],["it",125.429,125.714,0],["kee",125.714,126.286,1],["sa",126.286,126.571,0],["las",126.571,126.857,0],["sa",126.857,127.429,1]]},{"s":"Säkeistö 2","t0":128.0,"t1":132.0,"y":[["Kaik",128.0,128.286,0],["ki",128.286,128.571,1],["sa",128.571,128.857,0],["noo,",128.857,129.143,1],["et",129.143,129.429,1],["mä",129.429,129.714,1],["näy",129.714,130.0,0],["tän",130.0,130.286,1],["hy",130.286,130.571,0],["väl",130.571,130.857,0],["tä",130.857,132.0,1]]},{"s":"Säkeistö 2","t0":133.143,"t1":136.571,"y":[["ja",133.143,133.429,1],["mä",133.429,133.714,1],["hy",133.714,134.0,0],["myi",134.0,134.286,0],["len",134.286,134.571,1],["taas",134.571,134.857,1],["jos",134.857,135.143,0],["tain",135.143,135.429,1],["sy",135.429,135.714,0],["väl",135.714,136.0,0],["tä",136.0,136.571,1]]},{"s":"Säkeistö 2","t0":137.429,"t1":141.429,"y":[["Mä",137.429,137.714,1],["pois",137.714,138.0,0],["tin",138.0,138.286,1],["vih",138.286,138.571,0],["doin",138.571,138.857,1],["ei",138.857,139.143,0],["len",139.143,139.429,1],["il",139.429,139.714,0],["lal",139.714,140.0,0],["la",140.0,140.286,1],["sun",140.286,140.571,1],["nu",140.571,140.857,0],["me",140.857,141.143,0],["ron",141.143,141.429,1]]},{"s":"Säkeistö 2","t0":141.714,"t1":146.286,"y":[["ja",141.714,142.0,1],["vii",142.0,142.286,0],["mein",142.286,142.571,1],["oon",142.571,142.857,1],["hy",142.857,143.143,0],["väk",143.143,143.429,0],["sy",143.429,143.714,0],["nyt",143.714,144.0,1],["tä",144.0,144.286,0],["män",144.286,144.571,1],["mei",144.571,144.857,0],["dän",144.857,145.143,1],["e",145.143,145.429,0],["ron",145.429,146.286,1]]},{"s":"Kertsi","t0":146.286,"t1":150.857,"y":[["Ja",146.286,146.571,1],["mä",146.571,146.857,1],["o",146.857,147.143,0],["pin",147.143,147.429,1],["e",147.429,147.714,0],["lä",147.714,148.0,0],["mään",148.0,148.571,1],["il",148.571,148.857,0],["man",148.857,149.143,0],["kin",149.143,149.429,1],["su",149.429,150.286,0],["a",150.286,150.857,1]]},{"s":"Kertsi","t0":150.857,"t1":155.429,"y":[["ei",150.857,151.143,0],["kä",151.143,151.429,1],["sun",151.429,151.714,1],["var",151.714,152.0,0],["jo",152.0,152.286,0],["si",152.286,152.571,1],["voi",152.571,152.857,1],["e",152.857,153.143,0],["nää",153.143,153.429,1],["seu",153.429,153.714,0],["raa",153.714,154.0,1],["mu",154.0,154.857,0],["a",154.857,155.429,1]]},{"s":"Kertsi","t0":155.429,"t1":160.0,"y":[["Nyt",155.429,155.714,1],["mun",155.714,156.0,1],["o",156.0,156.286,0],["mat",156.286,156.571,1],["ja",156.571,156.857,0],["lat",156.857,157.143,1],["jak",157.143,157.429,0],["saa",157.429,157.714,1],["mu",157.714,158.0,0],["a",158.0,158.286,1],["taas",158.286,158.571,1],["kan",158.571,159.429,0],["taa",159.429,160.0,1]]},{"s":"Kertsi","t0":160.0,"t1":164.571,"y":[["ja",160.0,160.286,1],["mä",160.286,160.571,1],["voin",160.571,161.143,1],["vih",161.143,161.429,0],["doin",161.429,161.714,1],["it",161.714,162.0,0],["sel",162.0,162.286,0],["le",162.286,162.571,0],["ni",162.571,162.857,1],["an",162.857,163.143,0],["teek",163.143,163.429,0],["si",163.429,163.714,1],["an",163.714,164.0,0],["taa",164.0,164.571,1]]},{"s":"Kertsi","t0":164.571,"t1":169.143,"y":[["Mun",164.571,164.857,1],["va",164.857,165.143,0],["lo",165.143,165.429,0],["a",165.429,165.714,1],["ei",165.714,166.0,1],["ku",166.0,166.286,0],["kaan",166.286,166.571,1],["voi",166.571,166.857,1],["e",166.857,167.143,0],["nää",167.143,167.429,1],["sam",167.429,167.714,0],["mut",167.714,168.571,0],["taa",168.571,169.143,1]]},{"s":"Kertsi","t0":169.429,"t1":173.714,"y":[["ei",169.429,169.714,0],["kä",169.714,170.0,1],["sun",170.0,170.286,1],["sa",170.286,170.571,0],["nat",170.571,170.857,1],["voi",170.857,171.429,1],["mu",171.429,171.714,0],["a",171.714,172.0,1],["e",172.0,172.286,0],["nää",172.286,172.571,1],["sa",172.571,172.857,0],["tut",172.857,173.143,0],["taa",173.143,173.714,1]]},{"s":"Kertsi","t0":173.714,"t1":178.286,"y":[["En",173.714,174.0,0],["kä",174.0,174.143,1],["mä",174.143,174.286,1],["e",174.286,174.571,0],["nää",174.571,174.857,1],["e",174.857,175.143,0],["des",175.143,175.429,1],["tar",175.429,175.714,0],["vit",175.714,176.0,0],["se",176.0,176.286,1],["su",176.286,176.571,0],["a",176.571,176.857,1],["ta",176.857,177.714,0],["kas",177.714,178.286,1]]},{"s":"Kertsi","t0":178.286,"t1":182.857,"y":[["ja",178.286,178.571,1],["nyt",178.571,178.857,1],["saa",178.857,179.143,1],["se",179.143,179.429,1],["toi",179.429,179.714,0],["nen",179.714,180.0,1],["tyt",180.0,180.286,0],["tö",180.286,180.571,1],["ol",180.571,180.857,0],["la",180.857,181.143,1],["sul",181.143,181.429,0],["le",181.429,181.714,1],["ra",181.714,182.0,0],["kas",182.0,182.857,1]]},{"s":"Bridge","t0":182.857,"t1":187.429,"y":[["Luu",182.857,183.143,0],["lin,",183.143,183.429,1],["et",183.429,183.714,0],["ten",183.714,184.0,1],["mä",184.0,184.571,1],["i",184.571,184.857,0],["ki",184.857,185.143,0],["nä",185.143,185.714,1],["sel",185.714,186.0,0],["vi",186.0,186.286,0],["ä",186.286,186.857,1],["täs",186.857,187.143,0],["tä",187.143,187.429,1]]},{"s":"Bridge","t0":187.429,"t1":192.0,"y":[["mut",187.429,187.714,1],["mä",187.714,188.0,1],["löy",188.0,188.286,0],["sin",188.286,188.571,1],["tie",188.571,188.857,0],["ni",188.857,189.143,1],["u",189.143,189.429,0],["los",189.429,189.714,1],["pi",189.714,190.0,0],["me",190.0,190.571,0],["äs",190.571,191.429,0],["tä",191.429,192.0,1]]},{"s":"Bridge","t0":192.286,"t1":196.286,"y":[["Mä",192.286,192.571,1],["sel",192.571,192.857,0],["vi",192.857,193.143,0],["sin",193.143,193.714,1],["sii",193.714,194.0,0],["tä",194.0,194.286,1],["vah",194.286,194.571,0],["vem",194.571,194.857,0],["pa",194.857,195.143,0],["na",195.143,196.286,1]]},{"s":"Bridge","t0":196.857,"t1":201.143,"y":[["ja",196.857,197.143,1],["nyt",197.143,197.429,1],["mä",197.429,197.714,1],["len",197.714,198.0,0],["nän",198.0,198.286,1],["taas",198.286,198.857,1],["va",198.857,199.429,0],["paa",199.429,200.0,0],["na",200.0,201.143,1]]},{"s":"Viimeinen kertsi","t0":201.429,"t1":205.714,"y":[["Ja",201.429,201.714,1],["mä",201.714,202.0,1],["pär",202.0,202.286,0],["jään",202.286,202.571,1],["hy",202.571,202.857,0],["vin",202.857,203.429,1],["il",203.429,203.714,0],["man",203.714,204.0,0],["kin",204.0,204.286,1],["su",204.286,205.143,0],["a",205.143,205.714,1]]},{"s":"Viimeinen kertsi","t0":205.714,"t1":210.286,"y":[["ei",205.714,206.0,0],["kä",206.0,206.286,1],["men",206.286,206.571,0],["neet",206.571,206.857,1],["e",206.857,207.143,0],["nää",207.143,207.429,1],["voi",207.429,207.714,1],["pi",207.714,208.0,0],["dä",208.0,208.286,0],["tel",208.286,208.571,0],["lä",208.571,208.857,1],["mu",208.857,209.714,0],["a",209.714,210.286,1]]},{"s":"Viimeinen kertsi","t0":210.286,"t1":214.857,"y":[["Ja",210.286,210.571,1],["mun",210.571,210.857,1],["sii",210.857,211.143,0],["vet",211.143,211.429,1],["jak",211.429,211.714,0],["saa",211.714,212.0,1],["taas",212.0,212.286,1],["kor",212.286,212.571,0],["ke",212.571,212.857,0],["al",212.857,213.143,0],["le",213.143,213.429,1],["kan",213.429,214.286,0],["taa",214.286,214.857,1]]},{"s":"Viimeinen kertsi","t0":214.857,"t1":219.429,"y":[["ja",214.857,215.143,1],["mä",215.143,215.429,1],["voin",215.429,216.0,1],["vih",216.0,216.286,0],["doin",216.286,216.571,1],["sul",216.571,216.857,0],["le",216.857,217.143,0],["kin",217.143,217.714,1],["an",217.714,218.0,0],["teek",218.0,218.286,0],["si",218.286,218.571,1],["an",218.571,218.857,0],["taa",218.857,219.429,1]]},{"s":"Viimeinen kertsi","t0":219.429,"t1":224.0,"y":[["Ja",219.429,219.571,1],["nyt",219.571,219.714,1],["mä",219.714,220.0,1],["o",220.0,220.286,0],["saan",220.286,220.571,1],["taas",220.571,220.857,1],["it",220.857,221.143,0],["se",221.143,221.429,0],["ä",221.429,221.714,0],["ni",221.714,222.0,0],["kin",222.0,222.286,1],["ra",222.286,222.571,0],["kas",222.571,223.429,0],["taa",223.429,224.0,1]]},{"s":"Viimeinen kertsi","t0":224.286,"t1":228.571,"y":[["ku",224.286,224.571,0],["kaan",224.571,224.857,1],["ei",224.857,225.143,1],["voi",225.143,225.429,1],["e",225.429,225.714,0],["nää",225.714,226.0,1],["mun",226.0,226.286,1],["heh",226.286,226.571,0],["ku",226.571,226.857,0],["a",226.857,227.143,0],["ni",227.143,227.429,1],["va",227.429,227.714,0],["ras",227.714,228.0,0],["taa",228.0,228.571,1]]},{"s":"Viimeinen kertsi","t0":228.571,"t1":233.143,"y":[["Mä",228.571,228.857,1],["jat",228.857,229.143,0],["kan",229.143,229.429,1],["nyt",229.429,229.714,1],["e",229.714,230.0,0],["teen",230.0,230.286,0],["päin,",230.286,230.571,1],["en",230.571,230.714,0],["kä",230.714,230.857,1],["e",230.857,231.143,0],["nää",231.143,231.429,1],["kat",231.429,231.571,0],["so",231.571,231.714,1],["ta",231.714,232.571,0],["kas",232.571,233.143,1]]},{"s":"Viimeinen kertsi","t0":233.143,"t1":237.714,"y":[["ja",233.143,233.429,1],["nyt",233.429,233.714,1],["saa",233.714,234.0,1],["se",234.0,234.286,1],["toi",234.286,234.571,0],["nen",234.571,234.857,1],["tyt",234.857,235.143,0],["tö",235.143,235.429,1],["ol",235.429,235.714,0],["la",235.714,236.0,1],["sul",236.0,236.286,0],["le",236.286,236.571,1],["ra",236.571,236.857,0],["kas",236.857,237.714,1]]}],"sections":[["Intro",0.0],["Säkeistö 1",18.286],["Kertsi",54.857],["Välisoitto",91.429],["Säkeistö 2",109.714],["Kertsi",146.286],["Bridge",182.857],["Viimeinen kertsi",201.143],["Outro",237.714]]}</script>
 <script>
 {
-// ---- ydin: sävelkorkeus (YIN) ja kohdistus ----
-function yin(x,sr,hop){
- const W=Math.round(sr*0.046),tmin=Math.floor(sr/1100),tmax=Math.ceil(sr/110);
- const n=Math.max(0,Math.floor((x.length-W-tmax)/hop));
- const f0=new Float32Array(n),rms=new Float32Array(n),d=new Float32Array(tmax+2);
- for(let i=0;i<n;i++){
-  const o=i*hop;let e=0;for(let k=0;k<W;k++){const v=x[o+k];e+=v*v}rms[i]=Math.sqrt(e/W);
-  let run=0,tau=-1;d[0]=1;
-  for(let t=1;t<=tmax;t++){let s=0;for(let k=0;k<W;k++){const q=x[o+k]-x[o+k+t];s+=q*q}run+=s;d[t]=run>0?s*t/run:1}
-  for(let t=tmin;t<tmax;t++){if(d[t]<0.15){while(t+1<tmax&&d[t+1]<d[t])t++;tau=t;break}}
-  if(tau<1){f0[i]=0;continue}
-  const a=d[tau-1],b=d[tau],c=d[tau+1],den=a-2*b+c,sh=den?0.5*(a-c)/den:0;
-  f0[i]=sr/(tau+sh);
- }
- return {f0,rms};
-}
-function toMidi(f0,rms){
- let mx=0;for(const r of rms)if(r>mx)mx=r;const gate=mx*Math.pow(10,-32/20);
- const m=new Float32Array(f0.length);
- for(let i=0;i<f0.length;i++)m[i]=(f0[i]>0&&rms[i]>gate)?69+12*Math.log2(f0[i]/440):NaN;
- // 5 ruudun mediaani poistaa yksittäiset hyppäykset
- const o=new Float32Array(m.length);
- for(let i=0;i<m.length;i++){const w=[];for(let k=-2;k<=2;k++){const v=m[i+k];if(v===v&&v!==undefined)w.push(v)}
-  if(m[i]!==m[i]||w.length<3){o[i]=NaN;continue}w.sort((a,b)=>a-b);o[i]=w[w.length>>1]}
- return o;
-}
-function pearson(a,b,n){let sa=0,sb=0,saa=0,sbb=0,sab=0;for(let i=0;i<n;i++){const x=a[i],y=b[i];sa+=x;sb+=y;saa+=x*x;sbb+=y*y;sab+=x*y}
- const va=saa-sa*sa/n,vb=sbb-sb*sb/n;return va>0&&vb>0?(sab-sa*sb/n)/Math.sqrt(va*vb):-1}
-// notes: [[t,dur,midi,...]], lines: [{t0,t1}], mid: Float32Array (her midi per frame), hop s
-// lo..hi: timeline window where the recording may start
-function align(notes,lines,mid,hop,lo,hi){
- const G=0.02,END=notes[notes.length-1][0]+notes[notes.length-1][1]+2;
- const NG=Math.ceil(END/G)+1,act=new Float32Array(NG);
- for(const [t,d] of notes){for(let g=Math.ceil((t+0.03)/G);g*G<t+d-0.03;g++)act[g]=1}
- const actAt=t=>{const g=Math.round(t/G);return g>=0&&g<NG?act[g]:0};
- const N=mid.length,v=new Float32Array(N);for(let i=0;i<N;i++)v[i]=mid[i]===mid[i]?1:0;
- // global: her audio 0 <-> timeline T
- // melody pitch on the grid (NaN = no note), for key-independent contour matching
- const mp=new Float32Array(NG).fill(NaN);
- for(const [t,d,p] of notes){for(let g=Math.ceil((t+0.03)/G);g*G<t+d-0.03;g++)mp[g]=p}
- const ex=new Float32Array(N),hx=[],mx=[];let best=[-2,lo];
- for(let T=lo;T<=hi;T+=G){
-  hx.length=0;mx.length=0;
-  for(let i=0;i<N;i++){const g=Math.round((T+i*hop)/G);ex[i]=g>=0&&g<NG?act[g]:0;
-   if(i%2===0&&g>=0&&g<NG){const a=mid[i],b=mp[g];if(a===a&&b===b){hx.push(a);mx.push(b)}}}
-  const c=pearson(v,ex,N),pc=hx.length>40?pearson(hx,mx,hx.length):0;
-  const sc=c+0.5*pc;if(sc>best[0])best=[sc,T]}
- const T=best[1],dur=N*hop;
- const knots=[];
- for(const l of lines){
-  if(l.t0<T-0.3||l.t0>T+dur-1)continue;
-  const a0=Math.max(0,Math.floor((l.t0-0.25-T-0.7)/hop)),a1=Math.min(N,Math.ceil((l.t1+0.25-T+0.7)/hop));
-  let bd=[-2,0];
-  for(let d=-0.7;d<=0.701;d+=0.02){
-   // compare on timeline grid of the line
-   const xs=[],ys=[];
-   for(let t=l.t0-0.25;t<l.t1+0.25;t+=G){const ai=Math.round((t-T+d)/hop);if(ai<0||ai>=N)continue;xs.push(v[ai]);ys.push(actAt(t))}
-   const c=xs.length>20?pearson(xs,ys,xs.length):-1;if(c>bd[0])bd=[c,d]}
-  knots.push([l.t0-0.2,l.t0-0.2-T+bd[1]],[l.t1+0.2,l.t1+0.2-T+bd[1]]);
- }
- // ensure monotonic
- const K=[];for(const k of knots){if(K.length&&(k[0]<=K[K.length-1][0]||k[1]<=K[K.length-1][1])){const p=K.pop();K.push([(p[0]+k[0])/2,(p[1]+k[1])/2])}else K.push(k)}
- if(!K.length)K.push([T,0],[T+dur,dur]);
- return {T,corr:best[0],knots:K};
-}
-function linK(t,K,i0,i1){ // piecewise linear with slope 1 extension
- if(t<=K[0][i0])return K[0][i1]+(t-K[0][i0]);
- for(let i=1;i<K.length;i++)if(t<=K[i][i0])return K[i-1][i1]+(K[i][i1]-K[i-1][i1])*(t-K[i-1][i0])/(K[i][i0]-K[i-1][i0]);
- const L=K[K.length-1];return L[i1]+(t-L[i0]);
-}
-function fold(m,target){return m+12*Math.round((target-m)/12)}
-function scoreNotes(notes,mid,hop,f){
- const res=[];
- for(const n of notes){
-  const [t,d,p]=n,a0=f(t+0.2*d),a1=f(t+0.8*d),i0=Math.max(0,Math.floor(a0/hop)),i1=Math.min(mid.length,Math.ceil(a1/hop));
-  const w=[];for(let i=i0;i<i1;i++){const m=mid[i];if(m===m)w.push(fold(m,p)-p)}
-  if(i1<=0||i0>=mid.length){res.push(null);continue}
-  if(w.length<2){res.push({e:NaN,r:0});continue}
-  w.sort((a,b)=>a-b);const e=w[w.length>>1],ae=Math.abs(e);
-  res.push({e,r:ae<=0.5?3:ae<=1?2:1});
- }
- return res;
-}
-
-
 const S=JSON.parse(document.getElementById('song').textContent);
 const NOTES=S.notes,LINES=S.lines,SECS=S.sections;
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const $=id=>document.getElementById(id);
 const au=$('au'),cv=$('cv'),cx=cv.getContext('2d');
 const BAR=4*60/105;
+const fold=(m,t)=>m+12*Math.round((t-m)/12);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const txtOf=l=>l.y.map(y=>y[0]+(y[3]?' ':'')).join('').trim();
+const fmt=s=>{s=Math.max(0,s|0);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+function secName(t){let n=SECS[0][0];for(const [nm,s] of SECS)if(t>=s-0.01)n=nm;return n}
 function makeMap(f){const T0=-30,T1=300,St=0.01,n=Math.round((T1-T0)/St)+1,A=new Float64Array(n);
  for(let i=0;i<n;i++){A[i]=f(T0+i*St);if(i&&A[i]<A[i-1])A[i]=A[i-1]}
  return {f,inv(a){if(a<=A[0])return T0+(a-A[0]);if(a>=A[n-1])return T1+(a-A[n-1]);let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(A[m]<a)lo=m;else hi=m}const d=A[hi]-A[lo];return T0+St*(lo+(d>0?(a-A[lo])/d:1))}}}
-const TR={
- tausta:{src:'tausta13.mp3',f:t=>t<1?t:t+2.415},
- sunop:{src:'melodia4.mp3',f:t=>t<1?t:(t<201.143?t+2.40:t+4.66)},
- pianov:{src:'pianoversio5.mp3',f:t=>t}
-};
+const TR={tausta:{src:'tausta13.mp3',f:t=>t<1?t:t+2.415},sunop:{src:'melodia4.mp3',f:t=>t<1?t:(t<201.143?t+2.40:t+4.66)},pianov:{src:'pianoversio5.mp3',f:t=>t}};
 for(const k in TR)TR[k].map=makeMap(TR[k].f);
-let cur='tausta',dur=270,mode='line',lineI=0,yLo=60,yHi=76,lat=0.12;
-// attempt state
-let att=null; // {kind,line,t0,t1,pts:[[t,m]],res,rec,chunks,blob,mime,startT}
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const txtOf=l=>l.y.map(y=>y[0]+(y[3]?' ':'')).join('').trim();
-function fmt(s){s=Math.max(0,s|0);return (s/60|0)+':'+String(s%60).padStart(2,'0')}
-function secName(t){let n=SECS[0][0];for(const [nm,s] of SECS)if(t>=s-0.01)n=nm;return n}
-// ---------- audio (koko tiedosto muistiin, jotta kelaus toimii varmasti) ----------
-const BLOB={},PEND={};let onBlob=false,wantA=null;
+let cur='tausta',dur=270,mode='line',lineI=0,yLo=60,yHi=76,lat=0.12,att=null,last=null;
+function hint(t,w){$('hint').textContent=t;$('hint').classList.toggle('warn',!!w)}
+// ---------- musiikki: koko tiedosto muistiin, jotta kelaus toimii aina ----------
+const BLOB={},PEND={};let onBlob=false;
 function fullSrc(src){if(BLOB[src])return Promise.resolve(BLOB[src]);
  return PEND[src]||(PEND[src]=fetch(src).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>BLOB[src]=URL.createObjectURL(b)).catch(e=>{delete PEND[src];throw e}))}
-function loadSrc(src,pos,play){onBlob=src.startsWith('blob:');au.src=src;if(pos!=null&&!onBlob)wantA=pos;
- au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;if(pos!=null){au.currentTime=Math.max(0,Math.min(pos,dur));if(onBlob)wantA=null}marks();if(play)au.play().catch(()=>{});draw()},{once:true})}
-function useTrack(k){const t=curT(),was=!au.paused;cur=k;$('ver').value=k;const T=TR[k];
- loadSrc(BLOB[T.src]||T.src,T.map.f(t)>0.2?T.map.f(t):null,was);
- if(!BLOB[T.src])fullSrc(T.src).then(u=>{if(cur!==k)return;loadSrc(u,wantA??au.currentTime,!au.paused)}).catch(()=>{});
-}
-function curT(){const a=wantA??au.currentTime;return TR[cur].map.inv(a)}
-au.addEventListener('seeked',()=>{if(wantA!=null&&Math.abs(au.currentTime-wantA)<0.5)wantA=null;draw()});
-function seekT(t){const a=Math.max(0,TR[cur].map.f(t));au.currentTime=a;wantA=onBlob?null:a}
 function ready(){return onBlob&&au.readyState>=1}
-function ensureReady(){if(ready())return Promise.resolve();
- return fullSrc(TR[cur].src).then(u=>new Promise(res=>{if(au.src===u&&au.readyState>=1){onBlob=true;res();return}
-  onBlob=true;wantA=null;au.src=u;au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;marks();res()},{once:true})}))}
-// ---------- mikrofoni ----------
-let actx=null,an=null,stream=null,buf=null,micOn=false,gainN=null,nf=0.003;
+function ensureReady(){if(ready())return Promise.resolve();const k=cur;
+ return fullSrc(TR[k].src).then(u=>new Promise(res=>{if(au.src===u&&au.readyState>=1){onBlob=true;res();return}
+  const pos=au.currentTime||0;onBlob=true;au.src=u;au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;try{au.currentTime=pos}catch(_){}res()},{once:true})}))}
+// tasainen kello: puhelimet päivittävät currentTime-arvoa harvakseltaan
+const CLK={a:-1,p:0,last:0};
+function nowA(){const a=au.currentTime||0,p=performance.now();
+ if(au.paused||a!==CLK.a){CLK.a=a;CLK.p=p;CLK.last=a;return a}
+ let v=a+Math.min(0.5,(p-CLK.p)/1000)*(au.playbackRate||1);if(v<CLK.last)v=CLK.last;CLK.last=v;return v}
+function curT(){return TR[cur].map.inv(nowA())}
+function seekT(t){try{au.currentTime=Math.max(0,TR[cur].map.f(t))}catch(_){}}
+function useTrack(k){const t=curT();cur=k;$('ver').value=k;onBlob=false;au.src=BLOB[TR[k].src]||TR[k].src;
+ au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(t);onBlob=au.src.startsWith('blob:');draw()},{once:true});
+ if(!BLOB[TR[k].src])fullSrc(TR[k].src).then(()=>{if(cur===k&&!onBlob){const tt=curT();onBlob=true;au.src=BLOB[TR[k].src];au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(tt);draw()},{once:true})}}).catch(()=>hint('Musiikkia ei saatu ladattua. Tarkista nettiyhteys ja lataa sivu uudestaan.',1))}
+// ---------- mikrofoni: jatkuva virta AudioWorkletilla (tai varalla AnalyserNode) ----------
+let actx=null,stream=null,micOn=false,gainN=null,src=null,an=null,abuf=null,useWorklet=false;
+const RBN=16384,RB=new Float32Array(RBN);let rbW=0;const HOPQ=[];
+const WK=`class Tap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(441);this.n=0}
+process(inp){const c=inp[0]&&inp[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===this.b.length){this.port.postMessage({d:this.b.slice(0),t:currentTime+(k+1)/sampleRate});this.n=0}}}return true}}
+registerProcessor('tap',Tap);`;
 async function micStart(){
- try{au.muted=true;const pp=au.play();if(pp)pp.then(()=>{au.pause();au.muted=false}).catch(()=>{au.muted=false})}catch(_){au.muted=false}
+ if(micOn)return true;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);hint('Tämä selain ei salli mikrofonia. Avaa linkki '+(ios?'Safarissa':'Chromessa')+' eikä WhatsAppin, Instagramin tai Snapchatin sisällä.',1);return false}
  try{
-  const C=window.AudioContext||window.webkitAudioContext;actx=actx||new C();await actx.resume();
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw {name:'NoSupport'};
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  const C=window.AudioContext||window.webkitAudioContext;actx=actx||new C();
+  const rp=actx.resume();
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
   catch(e1){if(e1&&(e1.name==='NotAllowedError'||e1.name==='SecurityError'))throw e1;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  try{await rp}catch(_){}
+  src=actx.createMediaStreamSource(stream);
+  const z=actx.createGain();z.gain.value=0;z.connect(actx.destination);
+  try{
+   if(!actx.audioWorklet)throw 0;
+   await actx.audioWorklet.addModule(URL.createObjectURL(new Blob([WK],{type:'application/javascript'})));
+   const node=new AudioWorkletNode(actx,'tap');
+   node.port.onmessage=e=>{const d=e.data.d;for(let k=0;k<d.length;k++){RB[rbW%RBN]=d[k];rbW++}HOPQ.push({w:rbW,t:e.data.t})};
+   src.connect(node);node.connect(z);useWorklet=true;
+  }catch(_){an=actx.createAnalyser();an.fftSize=4096;abuf=new Float32Array(4096);src.connect(an);an.connect(z);useWorklet=false}
+  micOn=true;setVol(+$('vol').value);
   if(actx.state!=='running')try{await actx.resume()}catch(_){}
-  const src=actx.createMediaStreamSource(stream);an=actx.createAnalyser();an.fftSize=2048;src.connect(an);
-  const z=actx.createGain();z.gain.value=0;an.connect(z);z.connect(actx.destination);
-  buf=new Float32Array(an.fftSize);micOn=true;
-  $('micBtn').textContent='🎤 Mikrofoni päällä';$('micBtn').disabled=true;$('lvl').hidden=false;
-  $('hint').textContent='Valitse rivi ja paina "Laula rivi".';
-  setVol(+$('vol').value);
+  return true;
  }catch(e){
   const n=e&&e.name,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
-  $('hint').textContent=n==='NotAllowedError'||n==='SecurityError'?(ios?'Mikrofonin käyttö estettiin. Avaa iPhonen Asetukset → Safari → Mikrofoni → valitse "Kysy" tai "Salli", lataa sivu uudestaan ja paina mikrofoninappia.':'Mikrofonin käyttö estettiin. Paina osoiterivin vasemmalla olevaa kuvaketta → Käyttöoikeudet → Mikrofoni → Salli. Tarkista myös puhelimen asetuksista, että Chromella on lupa käyttää mikrofonia. Lataa sitten sivu uudestaan.')
-   :n==='NotReadableError'?'Mikrofoni on jonkin toisen sovelluksen käytössä (esim. puhelu tai Sanelin). Sulje se ja paina mikrofoninappia uudestaan.'
-   :n==='NotFoundError'?'Puhelimesta ei löytynyt mikrofonia. Irrota ja kytke kuulokkeet uudestaan ja yritä uudelleen.'
-   :n==='NoSupport'?'Tämä selain ei salli mikrofonia. Avaa linkki '+(ios?'Safarissa':'Chromessa')+', ei WhatsAppin, Instagramin tai Snapchatin sisällä: paina ⋯ tai jaa-nappia ja valitse "Avaa selaimessa".'
-   :'Mikrofonia ei saatu käyttöön ('+(n||'tuntematon virhe')+'). Lataa sivu uudestaan ja yritä uudelleen.'}
+  hint(n==='NotAllowedError'||n==='SecurityError'?(ios?'Mikrofonin käyttö estettiin. Avaa iPhonen Asetukset → Safari → Mikrofoni → "Kysy" tai "Salli", lataa sivu uudestaan ja yritä uudelleen.':'Mikrofonin käyttö estettiin. Paina osoiterivin vasemmalla olevaa kuvaketta → Käyttöoikeudet → Mikrofoni → Salli. Tarkista myös puhelimen asetuksista Chromen mikrofonilupa. Lataa sitten sivu uudestaan.')
+   :n==='NotReadableError'?'Mikrofoni on toisen sovelluksen käytössä (esim. puhelu tai Sanelin). Sulje se ja yritä uudelleen.'
+   :'Mikrofonia ei saatu käyttöön ('+(n||'virhe')+'). Lataa sivu uudestaan ja yritä uudelleen.',1);
+  return false}
 }
-$('micBtn').addEventListener('click',micStart);
-// yksi YIN-ikkuna: x on näytteitä, palauttaa midi-arvon tai NaN
-function pitchNow(){
- an.getFloatTimeDomainData(buf);
- const sr=actx.sampleRate,dec=Math.max(1,Math.round(sr/12000)),fs=sr/dec,n=Math.floor(buf.length/dec);
- const x=new Float32Array(n);let e=0;
- for(let i=0;i<n;i++){let s=0;for(let k=0;k<dec;k++)s+=buf[i*dec+k];x[i]=s/dec;e+=x[i]*x[i]}
- const rms=Math.sqrt(e/n);
- nf=rms<nf?nf*0.8+rms*0.2:nf*1.003;const gate=Math.max(0.0012,nf*3);
- $('lvlI').style.width=Math.max(0,Math.min(100,(20*Math.log10(rms+1e-9)+60)*2))+'%';
- if(att)att.maxRms=Math.max(att.maxRms||0,rms);
- if(rms<gate)return NaN;
- const tmax=Math.ceil(fs/110),tmin=Math.floor(fs/1100),W=n-tmax-1;if(W<64)return NaN;
- const d=new Float32Array(tmax+2);let run=0,tau=-1;d[0]=1;
+// ---------- sävelen tunnistus (YIN), 70–1100 Hz ----------
+let nf=0.002;const PREV={m:NaN,t:-9};
+function yinMidi(x,fs){
+ const n=x.length,tmin=Math.floor(fs/1100),tmax=Math.min(Math.ceil(fs/70),n>>1),W=n-tmax;
+ const d=new Float32Array(tmax+2);let run=0;d[0]=1;
  for(let t=1;t<=tmax;t++){let s=0;for(let k=0;k<W;k++){const q=x[k]-x[k+t];s+=q*q}run+=s;d[t]=run>0?s*t/run:1}
- for(let t=tmin;t<tmax;t++){if(d[t]<0.15){while(t+1<tmax&&d[t+1]<d[t])t++;tau=t;break}}
- if(tau<1)return NaN;
+ let tau=-1;for(let t=tmin;t<tmax;t++){if(d[t]<0.2){while(t+1<tmax&&d[t+1]<d[t])t++;tau=t;break}}
+ if(tau<0){let bm=1,bt=-1;for(let t=tmin;t<tmax;t++)if(d[t]<bm){bm=d[t];bt=t}if(bm<0.38)tau=bt}
+ if(tau<1||tau>=tmax)return NaN;
  const a=d[tau-1],b=d[tau],c=d[tau+1],den=a-2*b+c,sh=den?0.5*(a-c)/den:0;
  return 69+12*Math.log2(fs/(tau+sh)/440);
 }
-// ---------- yritys (rivi tai koko biisi) ----------
+function analyse(frame,sr,tAudio){ // frame: viimeiset ~46 ms
+ const dec=Math.max(1,Math.round(sr/12000)),fs=sr/dec,n=Math.floor(frame.length/dec),x=new Float32Array(n);let e=0;
+ for(let i=0;i<n;i++){let s=0;for(let k=0;k<dec;k++)s+=frame[i*dec+k];x[i]=s/dec;e+=x[i]*x[i]}
+ const rms=Math.sqrt(e/n);nf=rms<nf?nf*0.8+rms*0.2:Math.min(0.05,nf*1.002);
+ lvl=Math.max(lvl*0.85,rms);
+ if(att)att.maxRms=Math.max(att.maxRms||0,rms);
+ if(rms<Math.max(0.0008,nf*2.2))return NaN;
+ let m=yinMidi(x,fs);if(m!==m)return NaN;
+ if(tAudio-PREV.t<0.06&&PREV.m===PREV.m){const dd=m-PREV.m;if(Math.abs(dd-12)<0.9)m-=12;else if(Math.abs(dd+12)<0.9)m+=12}
+ PREV.m=m;PREV.t=tAudio;return m;
+}
+let lvl=0,curPitch=NaN,curPitchT=-9;
+function pumpMic(){ // käsittelee kaikki uudet 10 ms jaksot
+ if(!micOn)return;
+ const sr=actx.sampleRate,WN=Math.round(sr*0.046);
+ const tl=curT(),now=actx.currentTime;
+ if(useWorklet){
+  while(HOPQ.length){const h=HOPQ.shift();if(h.w<WN)continue;
+   const fr=new Float32Array(WN);for(let k=0;k<WN;k++)fr[k]=RB[(h.w-WN+k)%RBN];
+   const tc=h.t-0.023;const m=analyse(fr,sr,tc);
+   const tt=tl-(now-tc)-lat;
+   if(m===m){curPitch=m;curPitchT=tt;if(att&&!au.paused)att.pts.push([tt,m])}}
+ }else{
+  an.getFloatTimeDomainData(abuf);const fr=abuf.subarray(abuf.length-WN);const m=analyse(fr,sr,now);
+  const tt=tl-0.023-lat;if(m===m){curPitch=m;curPitchT=tt;if(att&&!au.paused){const P=att.pts;if(!P.length||tt>P[P.length-1][0])P.push([tt,m])}}
+ }
+ $('lvlI').style.width=Math.max(0,Math.min(100,(20*Math.log10(lvl+1e-9)+60)*2))+'%';
+}
+// ---------- äänitys ----------
 function recMime(){if(!window.MediaRecorder)return null;for(const m of ['audio/mp4','audio/webm;codecs=opus','audio/webm'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
-function startRec(){if(!micOn||!window.MediaRecorder)return null;
- const mime=recMime();let r;try{r=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream)}catch(_){return null}
- const o={r,chunks:[],mime:r.mimeType||mime||'audio/mp4'};r.ondataavailable=e=>{if(e.data&&e.data.size)o.chunks.push(e.data)};r.start();return o}
+function startRec(){if(!micOn||!window.MediaRecorder)return null;const mime=recMime();let r;
+ try{r=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream)}catch(_){return null}
+ const o={r,chunks:[],mime:r.mimeType||mime||'audio/mp4'};r.ondataavailable=e=>{if(e.data&&e.data.size)o.chunks.push(e.data)};r.start(250);return o}
 function stopRec(o){return new Promise(res=>{if(!o||o.r.state==='inactive'){res(null);return}o.r.onstop=()=>res(new Blob(o.chunks,{type:o.mime}));o.r.stop()})}
-async function startLine(){
- if(!ready()){$('hint').textContent='Ladataan musiikkia…';try{await ensureReady();$('hint').textContent=''}catch(_){$('hint').textContent='Musiikkia ei saatu ladattua.';return}}
- const L=LINES[lineI],t0=L.t0-BAR,t1=L.t1+0.7;
- if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
- seekT(t0);
- att={kind:'line',line:lineI,t0,t1,pts:[],res:null,startT:t0};
+// ---------- yritys ----------
+let unlocked=false;
+async function begin(kind){
+ // iPhone: ääni avataan heti napinpainalluksessa
+ if(!unlocked){unlocked=true;au.muted=true;try{await au.play()}catch(_){}au.pause();au.muted=false}
+ // musiikki valmiiksi ja mikrofoni päälle (sama napinpainallus)
+ const okMic=await micStart();
+ if(!ready()){hint('Ladataan musiikkia…');try{await ensureReady()}catch(_){hint('Musiikkia ei saatu ladattua.',1);return}}
+ if(actx&&actx.state!=='running')try{await actx.resume()}catch(_){}
+ let t0;
+ if(kind==='line'){const L=LINES[lineI];t0=L.t0-BAR;seekT(t0);att={kind,line:lineI,t0,t1:L.t1+0.7,pts:[],startT:t0}}
+ else{t0=curT();att={kind,startT:t0,endT:t0,pts:[]}}
+ HOPQ.length=0;PREV.t=-9;
  att.rec=startRec();
- $('result').hidden=true;$('go').textContent='■ Lopeta';
- try{await au.play()}catch(_){$('hint').textContent='Toisto estettiin, paina uudestaan.';att=null;$('go').textContent='▶ Laula rivi';return}
+ $('result').hidden=true;setBtn();
+ try{await au.play()}catch(_){att=null;setBtn();hint('Toisto estettiin. Paina uudestaan.',1);return}
+ hint(okMic?'Laula! Sininen pallo näyttää äänesi.':'Mikrofoni ei ole päällä, joten pisteitä ei lasketa.',!okMic);
  loop();
 }
 async function finish(){
- if(!att)return;const A=att;att=null;au.pause();
- $('go').textContent='▶ Laula rivi';$('play').textContent='▶';
+ if(!att)return;const A=att;att=null;au.pause();setBtn();
  A.blob=await stopRec(A.rec);
  const idx=[];NOTES.forEach((n,i)=>{if(A.kind==='line'?n[4]===A.line:(n[0]>=A.startT&&n[0]+n[1]<=A.endT))idx.push(i)});
- A.idx=idx;A.res=scorePts(A.pts,idx);showResult(A);last=A;
- if(A.kind==='line'&&$('auto').checked)setTimeout(()=>{if(!att)startLine()},1800);
+ A.idx=idx;last=A;showResult(A);
+ if(A.kind==='line'&&$('auto').checked)setTimeout(()=>{if(!att&&mode==='line')begin('line')},2000);
 }
-let last=null;
-function lb(pts,x){let lo=0,hi=pts.length;while(lo<hi){const m=(lo+hi)>>1;if(pts[m][0]<x)lo=m+1;else hi=m}return lo}
-function devs(pts,i){const [t,d,p]=NOTES[i],a=t+0.2*d,b=t+0.8*d,w=[];for(let k=lb(pts,a);k<pts.length&&pts[k][0]<b;k++)w.push(fold(pts[k][1],p)-p);return w}
-function scorePts(pts,idx){
- const out={};
- for(const i of idx){const p=NOTES[i][2];const w=devs(pts,i);
-  if(w.length<2){out[i]={r:0};continue}
-  w.sort((x,y)=>x-y);const e=Math.abs(w[w.length>>1]);out[i]={r:e<=0.5?3:e<=1?2:1,e}}
- return out;
-}
-function points(res,idx){let s=0;for(const i of idx){const r=res[i];if(r)s+=r.r===3?1:r.r===2?0.5:0}return idx.length?Math.round(100*s/idx.length):0}
+function setBtn(){$('go').textContent=att?'■ Lopeta':'🎤 Laula rivi';$('go').classList.toggle('stop',!!att);$('play').textContent=att?'■ Lopeta':'🎤 Laula';$('play').classList.toggle('stop',!!att)}
+// ---------- pisteytys ----------
+function lb(P,x){let lo=0,hi=P.length;while(lo<hi){const m=(lo+hi)>>1;if(P[m][0]<x)lo=m+1;else hi=m}return lo}
+function devs(P,i){const [t,d,p]=NOTES[i],a=t+0.15*d,b=t+0.85*d,w=[];for(let k=lb(P,a);k<P.length&&P[k][0]<b;k++)w.push(fold(P[k][1],p)-p);return w}
+function noteRes(A,i){const C=A.cache||(A.cache={});if(C[i]!=null)return C[i];const w=devs(A.pts,i);let r=0;
+ if(w.length>=2){w.sort((a,b)=>a-b);const e=Math.abs(w[w.length>>1]);r=e<=0.5?3:e<=1?2:1}return C[i]=r}
+function lineScore(A,idx){let s=0;for(const i of idx){const r=noteRes(A,i);s+=r===3?1:r===2?0.5:0}return idx.length?s/idx.length:0}
 function showResult(A){
- const idx=A.idx,res=A.res;if(!idx.length)return;
- let h=0,c=0,m=0,u=0;for(const i of idx){const r=res[i].r;if(r===3)h++;else if(r===2)c++;else if(r===1)m++;else u++}
- const p=points(res,idx);A.score=p;
- $('rScore').textContent=A.kind==='line'?p:Math.round(p*100).toLocaleString('fi-FI');
- $('rWhat').textContent=A.kind==='line'?'pistettä / 100 · '+txtOf(LINES[A.line]):'pistettä / 10 000';
- $('rChips').innerHTML=`<span class="chip"><i style="background:var(--hit)"></i>Osui ${h}</span><span class="chip"><i style="background:var(--close)"></i>Lähellä ${c}</span><span class="chip"><i style="background:var(--miss)"></i>Pielessä ${m}</span><span class="chip"><i style="background:#777"></i>Ei laulettu ${u}</span>`;
- // vihje: mihin suuntaan heittää
- const errs=idx.map(i=>res[i]).filter(r=>r.r>0&&r.r<3);
- let tip='';
- if(!micOn)tip='Mikrofoni ei ole päällä. Paina ensin "Ota mikrofoni käyttöön".';
- else if(u>idx.length/2)tip=(A.maxRms||0)<0.003?'Mikrofoni ei kuullut juuri mitään. Jos kuulokkeissa on mikrofoni, laula sitä kohti, tai kokeile ilman kuulokkeiden mikrofonia. Tarkista myös, ettei puhelin ole äänettömällä mikrofonin osalta.':'Mikrofoni ei kuullut laulua kunnolla. Laula lähempänä mikrofonia ja vähän kovempaa.';
- else if(p>=85)tip='Erinomainen! Tämä kelpaa, tallenna otto.';
- else if(p>=70)tip='Hyvä, melkein valmis. Vielä pari nuottia kohdalleen.';
- else{const signed=[];for(const i of idx){const w=devs(A.pts,i).sort((a,b)=>a-b);if(w.length>1)signed.push(w[w.length>>1])}
-  const mean=signed.length?signed.reduce((a,b)=>a+b,0)/signed.length:0;
-  tip=mean>0.4?'Nuotit menevät keskimäärin vähän liian korkealta. Kuuntele riviä Melodiaversiolla ja laula hieman alempaa.':mean<-0.4?'Nuotit jäävät keskimäärin vähän liian matalalle. Kuuntele riviä Melodiaversiolla ja tähtää ylemmäs.':'Osa nuoteista heittää ylös ja osa alas. Kuuntele riviä Melodiaversiolla ja seuraa palkkeja.'}
+ const idx=A.idx;if(!idx.length)return;A.cache={};
+ let h=0,c=0,m=0,u=0;for(const i of idx){const r=noteRes(A,i);if(r===3)h++;else if(r===2)c++;else if(r===1)m++;else u++}
+ const p=lineScore(A,idx);A.score=Math.round(p*(A.kind==='line'?100:10000));
+ $('rScore').textContent=A.score.toLocaleString('fi-FI');
+ $('rWhat').textContent=A.kind==='line'?'/ 100 · '+txtOf(LINES[A.line]):'/ 10 000';
+ $('rChips').innerHTML=`<span class="chip"><i style="background:var(--hit)"></i>Osui ${h}</span><span class="chip"><i style="background:var(--close)"></i>Lähellä ${c}</span><span class="chip"><i style="background:var(--miss)"></i>Pielessä ${m}</span><span class="chip"><i style="background:#777"></i>Ei kuulunut ${u}</span>`;
+ const signed=[];for(const i of idx){const w=devs(A.pts,i).sort((a,b)=>a-b);if(w.length>1)signed.push(w[w.length>>1])}
+ const mean=signed.length?signed.reduce((a,b)=>a+b,0)/signed.length:0;
+ let tip;
+ if(!micOn)tip='Mikrofoni ei ollut päällä.';
+ else if(u>idx.length/2)tip=(A.maxRms||0)<0.004?'Mikrofoni kuuli tosi hiljaista ääntä. Laula lähempänä mikrofonia (johdollisissa kuulokkeissa se on johdossa) ja vähän kovempaa.':'Osa nuoteista ei kuulunut selvästi. Laula vokaalit pitkinä ja selkeinä.';
+ else if(p>=0.85)tip='Erinomainen! Tämä kelpaa, tallenna otto.';
+ else if(p>=0.7)tip='Hyvä, melkein valmis. Vielä pari nuottia kohdalleen.';
+ else tip=mean>0.4?'Nuotit menevät keskimäärin liian korkealta. Kuuntele rivi Melodiaversiolla (Asetukset) ja laula vähän alempaa.':mean<-0.4?'Nuotit jäävät keskimäärin liian matalalle. Kuuntele rivi Melodiaversiolla (Asetukset) ja tähtää ylemmäs.':'Osa nuoteista heittää ylös, osa alas. Seuraa palkkeja ja sinistä palloa.';
  $('rVerdict').textContent=tip;
- $('keep').disabled=!A.blob;$('keep').textContent=A.blob?'💾 Tallenna tämä otto':'Äänitys ei ole käytössä tässä selaimessa';
- $('nextLine').hidden=A.kind!=='line';
+ $('keep').disabled=!A.blob;$('keep').textContent=A.blob?'💾 Tallenna otto':'Äänitys ei toimi tässä selaimessa';
+ $('listen').hidden=!A.blob;$('nextLine').hidden=A.kind!=='line';
  $('result').hidden=false;
+ flash(A.kind==='line'?(p>=0.85?'Täydellinen!':p>=0.7?'Hyvä!':p>=0.4?'Ok':'Uudestaan!'):'');
  draw();
 }
-// ---------- tallennetut otot ----------
+function flash(t){if(!t)return;const f=$('flash');f.textContent=t;f.classList.add('on');setTimeout(()=>f.classList.remove('on'),1300)}
+// ---------- tallennus ----------
 const SAVED=[];
 function keep(A){if(!A||!A.blob||A.kept)return;A.kept=true;
  const ext=A.blob.type.includes('webm')?'webm':'m4a';
  const lab=A.kind==='line'?secName(LINES[A.line].t0)+' rivi '+(A.line+1):'Koko biisi alkaen '+fmt(A.startT);
  const name=('IlmankinSua_'+lab.replace(/\s+/g,'_')+'_'+A.score+'p_alku'+A.startT.toFixed(2)+'s.'+ext).replace(/[^\wäöåÄÖÅ.\-]/g,'');
  SAVED.unshift({A,name,url:URL.createObjectURL(A.blob),lab});renderSaved()}
-function renderSaved(){
- $('saved').hidden=!SAVED.length;
- $('takes').innerHTML=SAVED.map((s,i)=>`<div class="take"><div class="h"><span>${esc(s.lab)}${s.A.kind==='line'?' · '+esc(txtOf(LINES[s.A.line])):''}</span><span>${s.A.kind==='line'?s.A.score+' p':Math.round(s.A.score*100)+' p'}</span></div><audio controls preload="none" src="${s.url}"></audio><div class="row"><a class="btn" href="${s.url}" download="${esc(s.name)}">⬇ Lataa</a><button class="btn" data-share="${i}">Jaa…</button></div></div>`).join('');
-}
+function renderSaved(){$('saved').hidden=!SAVED.length;
+ $('takes').innerHTML=SAVED.map((s,i)=>`<div class="take"><div class="h"><span>${esc(s.lab)}${s.A.kind==='line'?' · '+esc(txtOf(LINES[s.A.line])):''}</span><span>${s.A.score} p</span></div><audio controls preload="none" src="${s.url}"></audio><div class="btns"><a class="btn" href="${s.url}" download="${esc(s.name)}">⬇ Lataa</a><button class="btn" data-share="${i}">Jaa…</button></div></div>`).join('')}
 $('takes').addEventListener('click',async e=>{const b=e.target.closest('[data-share]');if(!b)return;const s=SAVED[+b.dataset.share];
  const f=new File([s.A.blob],s.name,{type:s.A.blob.type});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:s.name})}catch(_){}}
- else $('hint').textContent='Jakaminen ei toimi tässä selaimessa. Käytä Lataa-nappia.'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:s.name})}catch(_){}}else hint('Jakaminen ei toimi tässä selaimessa. Käytä Lataa-nappia.',1)});
 $('keep').addEventListener('click',()=>{keep(last);$('keep').disabled=true;$('keep').textContent='✓ Tallennettu'});
-$('again').addEventListener('click',()=>{if(mode==='line')startLine();else{$('result').hidden=true;if(last)seekT(last.startT);startSong()}});
-$('nextLine').addEventListener('click',()=>{setLine(lineI+1);startLine()});
-// ---------- koko biisi ----------
-async function startSong(){
- if(!ready()){try{await ensureReady()}catch(_){return}}
- if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
- const t=curT();att={kind:'song',startT:t,endT:t,pts:[],rec:startRec()};
- $('play').textContent='❚❚';$('result').hidden=true;
- try{await au.play()}catch(_){att=null;$('play').textContent='▶';return}
- loop();
-}
-$('play').addEventListener('click',()=>{if(att){att.endT=curT();finish()}else startSong()});
-$('go').addEventListener('click',()=>{if(att){finish()}else startLine()});
-// ---------- piirto ----------
-const CLK={a:-1,p:0};
-function nowA(){const a=au.currentTime,p=performance.now();if(wantA!=null)return wantA;if(au.paused||a!==CLK.a){CLK.a=a;CLK.p=p;return a}return a+Math.min(0.3,(p-CLK.p)/1000)}
-function idxAt(t){let lo=0,hi=NOTES.length-1;if(t<NOTES[0][0])return -1;while(lo<hi){const m=(lo+hi+1)>>1;if(NOTES[m][0]<=t)lo=m;else hi=m-1}return lo}
-function noteAt(t){const i=idxAt(t);return i>=0&&t<NOTES[i][0]+NOTES[i][1]?NOTES[i]:null}
-function nearNote(t){const i=idxAt(t);let b=null,bd=0.6;for(const j of [i,i+1]){const n=NOTES[j];if(!n)continue;const d=t<n[0]?n[0]-t:t>n[0]+n[1]?t-n[0]-n[1]:0;if(d<bd){bd=d;b=n}}return b}
-function rr(x,y,w,h,r){r=Math.min(r,h/2,w/2);cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
-function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d,0,0,d,0,0);draw()}
-new ResizeObserver(size).observe($('stage'));
+$('listen').addEventListener('click',()=>{if(!last||!last.blob)return;const p=$('playback');p.src=URL.createObjectURL(last.blob);p.play().catch(()=>{})});
+$('again').addEventListener('click',()=>{if(mode==='line')begin('line');else{if(last)seekT(last.startT);begin('song')}});
+$('nextLine').addEventListener('click',()=>{setLine(lineI+1);begin('line')});
+$('go').addEventListener('click',()=>{if(att)finish();else begin('line')});
+$('play').addEventListener('click',()=>{if(att){att.endT=curT();finish()}else begin('song')});
+// ---------- silmukka ----------
 let looping=false;
 function loop(){if(looping)return;looping=true;const step=()=>{
- if(att&&micOn&&!au.paused){let m=pitchNow();const t=curT()-lat;
-  if(m===m){const L=att.pts[att.pts.length-1];if(L&&t-L[0]<0.08){const d=m-L[1];if(Math.abs(d-12)<0.8)m-=12;else if(Math.abs(d+12)<0.8)m+=12}att.pts.push([t,m])}}
- else if(micOn)pitchNow();
- if(att){const t=curT();att.endT=t;
-  if(att.kind==='line'&&t>=att.t1)finish();
-  else if(au.paused&&att.kind==='song'&&au.ended){finish()}}
+ pumpMic();
+ if(att){const t=curT();att.endT=t;if(att.kind==='line'&&t>=att.t1)finish();else if(au.ended)finish()}
  draw();
- if(att||micOn&&!document.hidden)requestAnimationFrame(step);else looping=false};
- requestAnimationFrame(step)}
+ if(att||micOn)requestAnimationFrame(step);else looping=false};requestAnimationFrame(step)}
+// ---------- piirto ----------
+function idxAt(t){let lo=0,hi=NOTES.length-1;if(t<NOTES[0][0])return -1;while(lo<hi){const m=(lo+hi+1)>>1;if(NOTES[m][0]<=t)lo=m;else hi=m-1}return lo}
+function noteAt(t){const i=idxAt(t);return i>=0&&t<NOTES[i][0]+NOTES[i][1]?NOTES[i]:null}
+function rr(x,y,w,h,r){r=Math.min(r,h/2,w/2);cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function octShift(A){const P=A.pts;if(A.shN!=null&&P.length-A.shN<25)return A.sh;
+ const d=[];for(let q=Math.max(0,P.length-500);q<P.length;q++){const n=noteAt(P[q][0]);if(n)d.push(n[2]-P[q][1])}
+ if(d.length<6){if(A.sh==null&&P.length){const n=noteAt(P[P.length-1][0])||NOTES[Math.max(0,idxAt(P[P.length-1][0]))];A.sh=n?12*Math.round((n[2]-P[P.length-1][1])/12):0}return A.sh??0}
+ d.sort((x,y)=>x-y);A.sh=12*Math.round(d[d.length>>1]/12);A.shN=P.length;return A.sh}
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d,0,0,d,0,0);draw()}
+new ResizeObserver(size).observe($('stage'));
 function draw(){
- const W=cv.clientWidth,Hh=cv.clientHeight;if(!W)return;
- const a=nowA(),t=TR[cur].map.inv(a);
- const span=W<600?6:9,pps=W/span,nowX=W*0.28,t0=t-nowX/pps,t1=t0+span;
- let lo=99,hi=0;for(const n of NOTES){if(n[0]+n[1]<t-1.5||n[0]>t+span*0.8)continue;lo=Math.min(lo,n[2]);hi=Math.max(hi,n[2])}
+ const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+ const t=curT(),span=W<600?5.5:8,pps=W/span,nowX=Math.round(W*0.26),t0=t-nowX/pps,t1=t0+span;
+ let lo=99,hi=0;for(let i=Math.max(0,idxAt(t-1.5));i<NOTES.length;i++){const n=NOTES[i];if(n[0]>t+span*0.8)break;if(n[0]+n[1]<t-1.5)continue;lo=Math.min(lo,n[2]);hi=Math.max(hi,n[2])}
  if(hi===0){lo=yLo+2;hi=yHi-2}
- let tl=lo-2,th=hi+2;if(th-tl<10){const c=(tl+th)/2;tl=c-5;th=c+5}
- const k=au.paused?1:0.06;yLo+=(tl-yLo)*k;yHi+=(th-yHi)*k;
- const top=34,bot=Hh-24,Y=m=>bot-(m-yLo)/(yHi-yLo)*(bot-top),lh=(bot-top)/(yHi-yLo);
- cx.clearRect(0,0,W,Hh);
+ let tl=lo-2.5,th=hi+2.5;if(th-tl<11){const c=(tl+th)/2;tl=c-5.5;th=c+5.5}
+ const k=au.paused?1:0.05;yLo+=(tl-yLo)*k;yHi+=(th-yHi)*k;
+ const top=30,bot=H-26,Y=m=>bot-(m-yLo)/(yHi-yLo)*(bot-top),lh=(bot-top)/(yHi-yLo);
+ cx.clearRect(0,0,W,H);
  cx.font='11px Rubik,sans-serif';cx.textBaseline='middle';
- for(let m=Math.ceil(yLo);m<=yHi;m++){const y=Y(m);cx.fillStyle=NN[m%12].length===1?'#ffffff12':'#ffffff07';cx.fillRect(0,y,W,1);if(lh>=13){cx.fillStyle='#ffffff40';cx.fillText(NN[m%12],6,y)}}
- const A=att||last,R=A&&A.res;
+ for(let m=Math.ceil(yLo);m<=yHi;m++){const y=Math.round(Y(m))+0.5;cx.fillStyle=NN[m%12].length===1?'#ffffff14':'#ffffff08';cx.fillRect(0,y,W,1);if(lh>=14){cx.fillStyle='#ffffff38';cx.fillText(NN[m%12],6,y)}}
+ const A=att||last,P=A?A.pts:null,sh=A?octShift(A):0;
+ const bh=Math.max(10,lh*0.78);
  cx.textBaseline='top';cx.font='500 12px Rubik,sans-serif';
- for(let i=0;i<NOTES.length;i++){
-  const n=NOTES[i];if(n[0]+n[1]<t0-0.2||n[0]>t1)continue;
-  const x=nowX+(n[0]-t)*pps,w=Math.max(4,n[1]*pps-3),h=Math.max(8,lh*0.72),y=Y(n[2])-h/2;
-  const act=t>=n[0]&&t<n[0]+n[1],past=t>=n[0]+n[1]+lat+0.05;
-  let r=null;
-  if(att&&past&&(att.kind==='song'||n[4]===att.line))r=noteRes(i);
-  else if(!att&&R&&R[i])r=R[i].r;
-  const col=r!=null?['#6b6385','#fb7185','#facc15','#4ade80'][r]:'#ffbf47';
-  rr(x,y,w,h,h/2);if(act){cx.shadowColor='#ffbf47';cx.shadowBlur=18}
-  cx.fillStyle=r!=null?col:(act?'#ffd27a':'#ffbf4730');cx.fill();cx.shadowBlur=0;cx.lineWidth=1.5;cx.strokeStyle=col;cx.stroke();
-  if(n[3]&&n[3]!=='~'){cx.fillStyle=act?'#fff':'#ffffffaa';cx.fillText(n[3],x+1,y+h+3)}
+ for(let i=Math.max(0,idxAt(t0)-1);i<NOTES.length;i++){
+  const n=NOTES[i];if(n[0]>t1)break;if(n[0]+n[1]<t0-0.2)continue;
+  const x=nowX+(n[0]-t)*pps,w=Math.max(5,n[1]*pps-3),y=Y(n[2])-bh/2;
+  const act=t>=n[0]&&t<n[0]+n[1];
+  const inAtt=A&&(A.kind==='song'?n[0]>=A.startT-0.01:n[4]===A.line);
+  const done=inAtt&&(att?t>=n[0]+n[1]+lat+0.05:true);
+  const r=done?noteRes(A,i):null;
+  // pohja
+  rr(x,y,w,bh,bh/2);cx.fillStyle=act?'#ffbf4755':'#ffbf4726';cx.fill();
+  cx.lineWidth=1.6;cx.strokeStyle=r==null?(act?'#ffd27a':'#ffbf47'):['#6b6385','#fb7185','#facc15','#4ade80'][r];cx.stroke();
+  // täyttö sitä mukaa kuin osuu (SingStar)
+  if(inAtt&&P&&P.length){cx.save();rr(x,y,w,bh,bh/2);cx.clip();
+   for(let q=lb(P,n[0]);q<P.length&&P[q][0]<n[0]+n[1];q++){const e=Math.abs(fold(P[q][1],n[2])-n[2]);if(e>1)continue;
+    const xs=nowX+(P[q][0]-t)*pps;cx.fillStyle=e<=0.5?'#4ade80':'#facc15';cx.fillRect(xs-1,y,Math.max(2,pps*0.012)+1,bh)}
+   cx.restore();
+   if(r===3){cx.save();cx.shadowColor='#4ade80';cx.shadowBlur=14;rr(x,y,w,bh,bh/2);cx.strokeStyle='#4ade80';cx.stroke();cx.restore()}}
+  if(n[3]&&n[3]!=='~'){cx.fillStyle=act?'#fff':'#ffffffaa';cx.fillText(n[3],x+2,y+bh+3)}
  }
  // oma viiva
- if(A&&A.pts&&A.pts.length){
-  const P=A.pts,sh=octShift(A);
+ if(P&&P.length){
   cx.save();cx.beginPath();cx.rect(0,top-14,W,bot-top+28);cx.clip();
-  cx.lineWidth=3;cx.lineCap='round';cx.shadowColor='#8be9ff';cx.shadowBlur=10;let prev=null;
+  cx.lineWidth=3;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#8be9ff';cx.shadowColor='#8be9ff';cx.shadowBlur=8;
+  let prev=null;cx.beginPath();
   for(let q=lb(P,t0-0.3);q<P.length&&P[q][0]<=t1;q++){
-   const [tt,m]=P[q],a=P[q-1],b=P[q+1];
-   // yksittäinen piikki pois
+   const a=P[q-1],b=P[q+1],m=P[q][1];
    if(a&&b&&Math.abs(m-a[1])>3&&Math.abs(m-b[1])>3&&Math.abs(a[1]-b[1])<1.5)continue;
-   const fm=m+sh,x=nowX+(tt-t)*pps,y=Y(fm);
-   if(prev&&tt-prev[2]<0.12&&Math.abs(fm-prev[3])<3.5){const on=noteAt(tt),e=on?Math.abs(fold(fm,on[2])-on[2]):9;cx.strokeStyle=e<=0.5?'#4ade80':e<=1?'#facc15':'#8be9ff';cx.beginPath();cx.moveTo(prev[0],prev[1]);cx.lineTo(x,y);cx.stroke()}
-   prev=[x,y,tt,fm]}
-  cx.restore();
+   const fm=m+sh,x=nowX+(P[q][0]-t)*pps,y=Y(fm);
+   if(prev&&P[q][0]-prev[0]<0.09&&Math.abs(fm-prev[1])<3.5)cx.lineTo(x,y);else cx.moveTo(x,y);
+   prev=[P[q][0],fm]}
+  cx.stroke();cx.restore();
  }
- cx.fillStyle='#ffffffcc';cx.fillRect(nowX-1,top-10,2,bot-top+20);
- // juokseva pisteytys
- if(att){const idx=[];NOTES.forEach((n,i)=>{if((att.kind==='song'?n[0]>=att.startT:n[4]===att.line)&&t>=n[0]+n[1]+lat+0.05)idx.push(i)});
-  let sc=0;for(const i of idx){const r=noteRes(i);sc+=r===3?1:r===2?0.5:0}$('liveN').textContent=idx.length?(att.kind==='line'?Math.round(100*sc/idx.length):Math.round(10000*sc/idx.length).toLocaleString('fi-FI')):'–'}
+ // nyt-viiva ja sävelpallo
+ cx.fillStyle='#ffffffcc';cx.fillRect(nowX-1,top-12,2,bot-top+24);
+ if(micOn&&curPitch===curPitch&&t-lat-curPitchT<0.15){
+  const shh=A?sh:(()=>{const n=noteAt(t)||NOTES[Math.max(0,idxAt(t))];return n?12*Math.round((n[2]-curPitch)/12):0})();
+  const y=Math.max(top-6,Math.min(bot+6,Y(curPitch+shh)));
+  cx.save();cx.shadowColor='#8be9ff';cx.shadowBlur=18;cx.fillStyle='#e6fbff';cx.beginPath();cx.arc(nowX,y,7,0,Math.PI*2);cx.fill();cx.restore();
+ }
+ // pisteet livenä
+ if(att){const idx=[];for(let i=0;i<NOTES.length;i++){const n=NOTES[i];if((att.kind==='song'?n[0]>=att.startT:n[4]===att.line)&&t>=n[0]+n[1]+lat+0.05)idx.push(i)}
+  const s=lineScore(att,idx);$('liveN').textContent=idx.length?Math.round(s*(att.kind==='line'?100:10000)).toLocaleString('fi-FI'):'–';$('liveL').textContent=att.kind==='line'?'pistettä / 100':'pistettä / 10 000'}
  $('pill').textContent=secName(t);
- $('fill').style.width=(100*a/Math.max(1,dur))+'%';$('time').textContent=fmt(a);
+ $('fill').style.width=(100*(au.currentTime||0)/Math.max(1,dur))+'%';$('time').textContent=fmt(au.currentTime||0);
  lyrics(t);
 }
-// oktaavi lukitaan koko yritykselle: viiva pysyy yhtenäisenä eikä hypi ylös-alas
-function octShift(A){const P=A.pts;if(A.shN!=null&&P.length-A.shN<30)return A.sh;
- const d=[];for(let q=Math.max(0,P.length-600);q<P.length;q++){const n=noteAt(P[q][0]);if(n)d.push(n[2]-P[q][1])}
- if(d.length<8){A.sh=A.sh??0;return A.sh}
- d.sort((x,y)=>x-y);A.sh=12*Math.round(d[d.length>>1]/12);A.shN=P.length;return A.sh}
-function noteRes(i){const C=att.cache||(att.cache={});if(C[i]!=null)return C[i];const w=devs(att.pts,i);let r=0;if(w.length>=2){w.sort((a,b)=>a-b);const e=Math.abs(w[w.length>>1]);r=e<=0.5?3:e<=1?2:1}return C[i]=r}
 let lyIdx=-2;
 function lyrics(t){
- let j=-1;for(let i=0;i<LINES.length;i++)if(t>=LINES[i].t0-1.2)j=i;
- if(mode==='line')j=lineI;
+ let j=-1;if(mode==='line')j=lineI;else for(let i=0;i<LINES.length;i++)if(t>=LINES[i].t0-1.2)j=i;
  if(j!==lyIdx){lyIdx=j;const L=LINES[j];$('la').innerHTML=L?L.y.map((y,i)=>'<span class="s" data-i="'+i+'">'+esc(y[0])+'</span>'+(y[3]?' ':'')).join(''):'';
   const N=LINES[j+1];$('lb').textContent=N?txtOf(N):''}
  const L=LINES[j];if(!L)return;$('la').querySelectorAll('.s').forEach(sp=>{const y=L.y[+sp.dataset.i];sp.className='s'+(t>=y[2]?' done':t>=y[1]?' on':'')});
 }
-function marks(){const T=TR[cur];$('marks').innerHTML=SECS.map(([n,s])=>{const a=T.map.f(s);return a>=-0.5&&a<dur-1?'<span class="mk" style="left:'+(100*Math.max(0,a)/dur)+'%">'+esc(n.replace('Viimeinen kertsi','Loppukertsi').replace('Säkeistö','Säk.'))+'</span>':''}).join('')}
-// ---------- rivit ja tilat ----------
-$('lineSel').innerHTML=LINES.map((l,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(l.s)+': '+esc(txtOf(l))+'</option>').join('');
-function setLine(i){if(att)return;lineI=Math.max(0,Math.min(LINES.length-1,i));$('lineSel').value=lineI;seekT(LINES[lineI].t0-BAR);last=null;$('result').hidden=true;lyIdx=-2;draw()}
-$('lineSel').addEventListener('change',e=>setLine(+e.target.value));
+// ---------- rivit, tilat, asetukset ----------
+function setLine(i){if(att)return;lineI=(i+LINES.length)%LINES.length;seekT(LINES[lineI].t0-BAR);last=null;$('result').hidden=true;lyIdx=-2;
+ $('linetxt').textContent='Rivi '+(lineI+1)+' / '+LINES.length+' · '+LINES[lineI].s;$('liveN').textContent='–';draw()}
 $('prev').addEventListener('click',()=>setLine(lineI-1));$('next').addEventListener('click',()=>setLine(lineI+1));
-function setMode(m){if(att)finish();mode=m;$('mLine').setAttribute('aria-pressed',m==='line');$('mSong').setAttribute('aria-pressed',m==='song');$('lineTools').hidden=m!=='line';$('songBar').hidden=m!=='song';$('result').hidden=true;lyIdx=-2;draw()}
+function setMode(m){if(att)finish();mode=m;$('mLine').setAttribute('aria-pressed',m==='line');$('mSong').setAttribute('aria-pressed',m==='song');
+ $('lineCtl').hidden=m!=='line';$('songBar').hidden=m!=='song';$('linetxt').hidden=m!=='line';$('result').hidden=true;lyIdx=-2;draw()}
 $('mLine').addEventListener('click',()=>setMode('line'));$('mSong').addEventListener('click',()=>setMode('song'));
 const tr=$('track');let drag=false;
-function seekX(e){if(att)return;const r=tr.getBoundingClientRect();const a=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*dur;au.currentTime=a;wantA=onBlob?null:a;draw()}
+function seekX(e){if(att)return;const r=tr.getBoundingClientRect();try{au.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*dur}catch(_){}draw()}
 tr.addEventListener('pointerdown',e=>{drag=true;tr.setPointerCapture(e.pointerId);seekX(e)});tr.addEventListener('pointermove',e=>{if(drag)seekX(e)});tr.addEventListener('pointerup',()=>drag=false);
 $('ver').addEventListener('change',e=>{if(att)finish();useTrack(e.target.value)});
 $('lat').addEventListener('input',e=>{lat=+e.target.value;$('latV').textContent=Math.round(lat*1000)+' ms';try{localStorage.setItem('ss-lat',lat)}catch(_){}draw()});
 try{const q=parseFloat(localStorage.getItem('ss-lat'));if(q>=0&&q<=0.4){lat=q;$('lat').value=q;$('latV').textContent=Math.round(q*1000)+' ms'}}catch(_){}
-// äänenvoimakkuus (iPhone ei salli audio.volumea, silloin Web Audio)
 const volOK=(()=>{try{const v=au.volume;au.volume=0.5;const ok=Math.abs(au.volume-0.5)<0.01;au.volume=v;return ok}catch(_){return false}})();
-function setVol(v){if(volOK){au.volume=v;return}
- if(!gainN&&v<0.999){try{const C=window.AudioContext||window.webkitAudioContext;actx=actx||new C();const s=actx.createMediaElementSource(au);gainN=actx.createGain();s.connect(gainN);gainN.connect(actx.destination)}catch(_){gainN=null;return}}
- if(gainN){gainN.gain.value=v;if(actx.state!=='running')actx.resume().catch(()=>{})}}
+function setVol(v){if(volOK){au.volume=v;return}if(!actx)return;
+ if(!gainN&&v>=0.999)return;
+ if(!gainN){try{const s=actx.createMediaElementSource(au);gainN=actx.createGain();s.connect(gainN);gainN.connect(actx.destination)}catch(_){gainN=null;return}}
+ gainN.gain.value=v}
+try{const q=parseFloat(localStorage.getItem('ss-vol'));if(q>=0&&q<=1)$('vol').value=q}catch(_){}
 $('vol').addEventListener('input',e=>{const v=+e.target.value;setVol(v);try{localStorage.setItem('ss-vol',v)}catch(_){}});
-try{const q=parseFloat(localStorage.getItem('ss-vol'));if(q>=0&&q<=1){$('vol').value=q}}catch(_){}
-au.addEventListener('ended',()=>{if(att)finish()});
 if(volOK)setVol(+$('vol').value);
-if(/Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(navigator.userAgent))$('hint').textContent='Avaa tämä sivu Safarissa tai Chromessa: tämän sovelluksen sisällä mikrofoni ei toimi. Paina ⋯ tai jaa-nappia ja valitse "Avaa selaimessa".';
+au.addEventListener('ended',()=>{if(att)finish()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&att)finish()});
+if(/Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(navigator.userAgent))hint('Avaa tämä sivu Safarissa tai Chromessa: tämän sovelluksen sisällä mikrofoni ei toimi. Paina ⋯ tai jaa-nappia ja valitse "Avaa selaimessa".',1);
 useTrack('tausta');setLine(0);
 }
 </script>
