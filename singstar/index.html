@@ -249,19 +249,28 @@ function ensureReady(){if(ready())return Promise.resolve();
  return fullSrc(TR[cur].src).then(u=>new Promise(res=>{if(au.src===u&&au.readyState>=1){onBlob=true;res();return}
   onBlob=true;wantA=null;au.src=u;au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;marks();res()},{once:true})}))}
 // ---------- mikrofoni ----------
-let actx=null,an=null,stream=null,buf=null,micOn=false,gainN=null;
+let actx=null,an=null,stream=null,buf=null,micOn=false,gainN=null,nf=0.003;
 async function micStart(){
  try{au.muted=true;const pp=au.play();if(pp)pp.then(()=>{au.pause();au.muted=false}).catch(()=>{au.muted=false})}catch(_){au.muted=false}
  try{
   const C=window.AudioContext||window.webkitAudioContext;actx=actx||new C();await actx.resume();
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw {name:'NoSupport'};
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e1){if(e1&&(e1.name==='NotAllowedError'||e1.name==='SecurityError'))throw e1;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  if(actx.state!=='running')try{await actx.resume()}catch(_){}
   const src=actx.createMediaStreamSource(stream);an=actx.createAnalyser();an.fftSize=2048;src.connect(an);
   const z=actx.createGain();z.gain.value=0;an.connect(z);z.connect(actx.destination);
   buf=new Float32Array(an.fftSize);micOn=true;
   $('micBtn').textContent='🎤 Mikrofoni päällä';$('micBtn').disabled=true;$('lvl').hidden=false;
   $('hint').textContent='Valitse rivi ja paina "Laula rivi".';
   setVol(+$('vol').value);
- }catch(e){$('hint').textContent='Mikrofonia ei saatu käyttöön. Salli mikrofoni selaimen asetuksista ja lataa sivu uudestaan.'}
+ }catch(e){
+  const n=e&&e.name,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  $('hint').textContent=n==='NotAllowedError'||n==='SecurityError'?(ios?'Mikrofonin käyttö estettiin. Avaa iPhonen Asetukset → Safari → Mikrofoni → valitse "Kysy" tai "Salli", lataa sivu uudestaan ja paina mikrofoninappia.':'Mikrofonin käyttö estettiin. Paina osoiterivin vasemmalla olevaa kuvaketta → Käyttöoikeudet → Mikrofoni → Salli. Tarkista myös puhelimen asetuksista, että Chromella on lupa käyttää mikrofonia. Lataa sitten sivu uudestaan.')
+   :n==='NotReadableError'?'Mikrofoni on jonkin toisen sovelluksen käytössä (esim. puhelu tai Sanelin). Sulje se ja paina mikrofoninappia uudestaan.'
+   :n==='NotFoundError'?'Puhelimesta ei löytynyt mikrofonia. Irrota ja kytke kuulokkeet uudestaan ja yritä uudelleen.'
+   :n==='NoSupport'?'Tämä selain ei salli mikrofonia. Avaa linkki '+(ios?'Safarissa':'Chromessa')+', ei WhatsAppin, Instagramin tai Snapchatin sisällä: paina ⋯ tai jaa-nappia ja valitse "Avaa selaimessa".'
+   :'Mikrofonia ei saatu käyttöön ('+(n||'tuntematon virhe')+'). Lataa sivu uudestaan ja yritä uudelleen.'}
 }
 $('micBtn').addEventListener('click',micStart);
 // yksi YIN-ikkuna: x on näytteitä, palauttaa midi-arvon tai NaN
@@ -270,8 +279,11 @@ function pitchNow(){
  const sr=actx.sampleRate,dec=Math.max(1,Math.round(sr/12000)),fs=sr/dec,n=Math.floor(buf.length/dec);
  const x=new Float32Array(n);let e=0;
  for(let i=0;i<n;i++){let s=0;for(let k=0;k<dec;k++)s+=buf[i*dec+k];x[i]=s/dec;e+=x[i]*x[i]}
- const rms=Math.sqrt(e/n);$('lvlI').style.width=Math.min(100,rms*600)+'%';
- if(rms<0.008)return NaN;
+ const rms=Math.sqrt(e/n);
+ nf=rms<nf?nf*0.8+rms*0.2:nf*1.003;const gate=Math.max(0.0012,nf*3);
+ $('lvlI').style.width=Math.max(0,Math.min(100,(20*Math.log10(rms+1e-9)+60)*2))+'%';
+ if(att)att.maxRms=Math.max(att.maxRms||0,rms);
+ if(rms<gate)return NaN;
  const tmax=Math.ceil(fs/110),tmin=Math.floor(fs/1100),W=n-tmax-1;if(W<64)return NaN;
  const d=new Float32Array(tmax+2);let run=0,tau=-1;d[0]=1;
  for(let t=1;t<=tmax;t++){let s=0;for(let k=0;k<W;k++){const q=x[k]-x[k+t];s+=q*q}run+=s;d[t]=run>0?s*t/run:1}
@@ -326,7 +338,8 @@ function showResult(A){
  // vihje: mihin suuntaan heittää
  const errs=idx.map(i=>res[i]).filter(r=>r.r>0&&r.r<3);
  let tip='';
- if(u>idx.length/2)tip='Mikrofoni ei kuullut laulua kunnolla. Laula lähempänä puhelinta tai tarkista, että mikrofoni on päällä.';
+ if(!micOn)tip='Mikrofoni ei ole päällä. Paina ensin "Ota mikrofoni käyttöön".';
+ else if(u>idx.length/2)tip=(A.maxRms||0)<0.003?'Mikrofoni ei kuullut juuri mitään. Jos kuulokkeissa on mikrofoni, laula sitä kohti, tai kokeile ilman kuulokkeiden mikrofonia. Tarkista myös, ettei puhelin ole äänettömällä mikrofonin osalta.':'Mikrofoni ei kuullut laulua kunnolla. Laula lähempänä mikrofonia ja vähän kovempaa.';
  else if(p>=85)tip='Erinomainen! Tämä kelpaa, tallenna otto.';
  else if(p>=70)tip='Hyvä, melkein valmis. Vielä pari nuottia kohdalleen.';
  else{const signed=[];for(const i of idx){const w=devs(A.pts,i).sort((a,b)=>a-b);if(w.length>1)signed.push(w[w.length>>1])}
@@ -462,6 +475,7 @@ $('vol').addEventListener('input',e=>{const v=+e.target.value;setVol(v);try{loca
 try{const q=parseFloat(localStorage.getItem('ss-vol'));if(q>=0&&q<=1){$('vol').value=q}}catch(_){}
 au.addEventListener('ended',()=>{if(att)finish()});
 if(volOK)setVol(+$('vol').value);
+if(/Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(navigator.userAgent))$('hint').textContent='Avaa tämä sivu Safarissa tai Chromessa: tämän sovelluksen sisällä mikrofoni ei toimi. Paina ⋯ tai jaa-nappia ja valitse "Avaa selaimessa".';
 useTrack('tausta');setLine(0);
 }
 </script>
