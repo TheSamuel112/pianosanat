@@ -391,7 +391,8 @@ function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePix
 new ResizeObserver(size).observe($('stage'));
 let looping=false;
 function loop(){if(looping)return;looping=true;const step=()=>{
- if(att&&micOn&&!au.paused){const m=pitchNow();const t=curT()-lat;if(m===m)att.pts.push([t,m])}
+ if(att&&micOn&&!au.paused){let m=pitchNow();const t=curT()-lat;
+  if(m===m){const L=att.pts[att.pts.length-1];if(L&&t-L[0]<0.08){const d=m-L[1];if(Math.abs(d-12)<0.8)m-=12;else if(Math.abs(d+12)<0.8)m+=12}att.pts.push([t,m])}}
  else if(micOn)pitchNow();
  if(att){const t=curT();att.endT=t;
   if(att.kind==='line'&&t>=att.t1)finish();
@@ -427,13 +428,17 @@ function draw(){
  }
  // oma viiva
  if(A&&A.pts&&A.pts.length){
-  cx.lineWidth=3;cx.lineCap='round';cx.shadowColor='#8be9ff';cx.shadowBlur=10;let prev=null,ref=null;
-  for(const [tt,m] of A.pts){if(tt<t0-0.3||tt>t1){prev=null;continue}
-   const nn=noteAt(tt)||nearNote(tt),target=nn?nn[2]:(ref??(yLo+yHi)/2),fm=fold(m,target);ref=fm;
-   const x=nowX+(tt-t)*pps,y=Y(fm);
-   if(prev&&tt-prev[2]<0.12){const on=noteAt(tt),e=on?Math.abs(fm-on[2]):9;cx.strokeStyle=e<=0.5?'#4ade80':e<=1?'#facc15':'#8be9ff';cx.beginPath();cx.moveTo(prev[0],prev[1]);cx.lineTo(x,y);cx.stroke()}
-   prev=[x,y,tt]}
-  cx.shadowBlur=0;
+  const P=A.pts,sh=octShift(A);
+  cx.save();cx.beginPath();cx.rect(0,top-14,W,bot-top+28);cx.clip();
+  cx.lineWidth=3;cx.lineCap='round';cx.shadowColor='#8be9ff';cx.shadowBlur=10;let prev=null;
+  for(let q=lb(P,t0-0.3);q<P.length&&P[q][0]<=t1;q++){
+   const [tt,m]=P[q],a=P[q-1],b=P[q+1];
+   // yksittäinen piikki pois
+   if(a&&b&&Math.abs(m-a[1])>3&&Math.abs(m-b[1])>3&&Math.abs(a[1]-b[1])<1.5)continue;
+   const fm=m+sh,x=nowX+(tt-t)*pps,y=Y(fm);
+   if(prev&&tt-prev[2]<0.12&&Math.abs(fm-prev[3])<3.5){const on=noteAt(tt),e=on?Math.abs(fold(fm,on[2])-on[2]):9;cx.strokeStyle=e<=0.5?'#4ade80':e<=1?'#facc15':'#8be9ff';cx.beginPath();cx.moveTo(prev[0],prev[1]);cx.lineTo(x,y);cx.stroke()}
+   prev=[x,y,tt,fm]}
+  cx.restore();
  }
  cx.fillStyle='#ffffffcc';cx.fillRect(nowX-1,top-10,2,bot-top+20);
  // juokseva pisteytys
@@ -443,6 +448,11 @@ function draw(){
  $('fill').style.width=(100*a/Math.max(1,dur))+'%';$('time').textContent=fmt(a);
  lyrics(t);
 }
+// oktaavi lukitaan koko yritykselle: viiva pysyy yhtenäisenä eikä hypi ylös-alas
+function octShift(A){const P=A.pts;if(A.shN!=null&&P.length-A.shN<30)return A.sh;
+ const d=[];for(let q=Math.max(0,P.length-600);q<P.length;q++){const n=noteAt(P[q][0]);if(n)d.push(n[2]-P[q][1])}
+ if(d.length<8){A.sh=A.sh??0;return A.sh}
+ d.sort((x,y)=>x-y);A.sh=12*Math.round(d[d.length>>1]/12);A.shN=P.length;return A.sh}
 function noteRes(i){const C=att.cache||(att.cache={});if(C[i]!=null)return C[i];const w=devs(att.pts,i);let r=0;if(w.length>=2){w.sort((a,b)=>a-b);const e=Math.abs(w[w.length>>1]);r=e<=0.5?3:e<=1?2:1}return C[i]=r}
 let lyIdx=-2;
 function lyrics(t){
