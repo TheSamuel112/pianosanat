@@ -226,7 +226,7 @@ function analyse(frame,sr,tAudio){ // frame: viimeiset ~46 ms
  if(tAudio-PREV.t<0.06&&PREV.m===PREV.m){const dd=m-PREV.m;if(Math.abs(dd-12)<0.9)m-=12;else if(Math.abs(dd+12)<0.9)m+=12}
  PREV.m=m;PREV.t=tAudio;return m;
 }
-let lvl=0,curPitch=NaN,curPitchT=-9;
+let lvl=0,curPitch=NaN,curPitchT=-9,curPitchP=-1e9;
 function pumpMic(){ // käsittelee kaikki uudet 10 ms jaksot
  if(!micOn)return;
  const sr=actx.sampleRate,WN=Math.round(sr*0.046);
@@ -236,10 +236,10 @@ function pumpMic(){ // käsittelee kaikki uudet 10 ms jaksot
    const fr=new Float32Array(WN);for(let k=0;k<WN;k++)fr[k]=RB[(h.w-WN+k)%RBN];
    const tc=h.t-0.023;const m=analyse(fr,sr,tc);
    const tt=tl-(now-tc)-lat;
-   if(m===m){curPitch=m;curPitchT=tt;if(att&&!au.paused)att.pts.push([tt,m])}}
+   if(m===m){curPitch=m;curPitchT=tt;curPitchP=performance.now();if(att&&!au.paused)att.pts.push([tt,m])}}
  }else{
   an.getFloatTimeDomainData(abuf);const fr=abuf.subarray(abuf.length-WN);const m=analyse(fr,sr,now);
-  const tt=tl-0.023-lat;if(m===m){curPitch=m;curPitchT=tt;if(att&&!au.paused){const P=att.pts;if(!P.length||tt>P[P.length-1][0])P.push([tt,m])}}
+  const tt=tl-0.023-lat;if(m===m){curPitch=m;curPitchT=tt;curPitchP=performance.now();if(att&&!au.paused){const P=att.pts;if(!P.length||tt>P[P.length-1][0])P.push([tt,m])}}
  }
  $('lvlI').style.width=Math.max(0,Math.min(100,(20*Math.log10(lvl+1e-9)+60)*2))+'%';
 }
@@ -342,7 +342,10 @@ function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePix
 new ResizeObserver(size).observe($('stage'));
 function draw(){
  const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
- const t=curT(),span=W<600?5.5:8,pps=W/span,nowX=Math.round(W*0.26),t0=t-nowX/pps,t1=t0+span;
+ const span=W<600?5.5:8,pps=W/span,nowX=Math.round(W*0.26);
+ // rivitilassa (kun ei laulata) näytetään koko valittu rivi
+ const idle=mode==='line'&&!att,L0=LINES[lineI];
+ const t=idle?L0.t0-0.45+nowX/pps:curT(),t0=t-nowX/pps,t1=t0+span;
  let lo=99,hi=0;for(let i=Math.max(0,idxAt(t-1.5));i<NOTES.length;i++){const n=NOTES[i];if(n[0]>t+span*0.8)break;if(n[0]+n[1]<t-1.5)continue;lo=Math.min(lo,n[2]);hi=Math.max(hi,n[2])}
  if(hi===0){lo=yLo+2;hi=yHi-2}
  let tl=lo-2.5,th=hi+2.5;if(th-tl<11){const c=(tl+th)/2;tl=c-5.5;th=c+5.5}
@@ -387,7 +390,7 @@ function draw(){
  }
  // nyt-viiva ja sävelpallo
  cx.fillStyle='#ffffffcc';cx.fillRect(nowX-1,top-12,2,bot-top+24);
- if(micOn&&curPitch===curPitch&&t-lat-curPitchT<0.15){
+ if(micOn&&curPitch===curPitch&&performance.now()-curPitchP<150){
   const shh=A?sh:(()=>{const n=noteAt(t)||NOTES[Math.max(0,idxAt(t))];return n?12*Math.round((n[2]-curPitch)/12):0})();
   const y=Math.max(top-6,Math.min(bot+6,Y(curPitch+shh)));
   cx.save();cx.shadowColor='#8be9ff';cx.shadowBlur=18;cx.fillStyle='#e6fbff';cx.beginPath();cx.arc(nowX,y,7,0,Math.PI*2);cx.fill();cx.restore();
@@ -397,7 +400,7 @@ function draw(){
   const s=lineScore(att,idx);$('liveN').textContent=idx.length?Math.round(s*(att.kind==='line'?100:10000)).toLocaleString('fi-FI'):'–';$('liveL').textContent=att.kind==='line'?'pistettä / 100':'pistettä / 10 000'}
  $('pill').textContent=secName(t);
  $('fill').style.width=(100*(au.currentTime||0)/Math.max(1,dur))+'%';$('time').textContent=fmt(au.currentTime||0);
- lyrics(t);
+ lyrics(idle?(last?L0.t1+1:L0.t0-1):t);
 }
 let lyIdx=-2;
 function lyrics(t){
