@@ -25,8 +25,11 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700}
 .stage{position:relative;margin:0 8px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 30% 0%,#2a1b52 0%,var(--bg2) 55%,#0d0918 100%);height:clamp(250px,48vh,520px);box-shadow:inset 0 0 0 1px #ffffff12;touch-action:pan-y}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pill{position:absolute;left:10px;top:8px;font-size:12px;color:var(--dim);background:#0009;padding:3px 10px;border-radius:99px}
-.lvl{position:absolute;right:10px;top:10px;width:70px;height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden}
-.lvl i{display:block;height:100%;width:0;background:var(--me);transition:width .06s linear}
+.lvl{position:absolute;right:10px;top:8px;width:128px;height:10px;border-radius:5px;background:linear-gradient(90deg,#ffffff22 0 24%,#2ecc71bb 24% 72%,#f1c40fcc 72% 80%,#e74c3cdd 80% 100%);overflow:visible}
+.lvl i{position:absolute;top:-3px;left:0;width:4px;height:16px;border-radius:2px;background:#fff;box-shadow:0 0 6px #000c;transition:left .06s linear}
+.lvlT{position:absolute;right:10px;top:22px;font-size:11px;color:var(--dim);background:#0009;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.lvlT.g{color:#2ecc71}.lvlT.y{color:#f1c40f}.lvlT.r{color:#ff6b5b;font-weight:700}
+.vol{margin:.2em 0 .6em;font-size:14px}.vol.g{color:#2ecc71}.vol.y{color:#f1c40f}.vol.r{color:#ff6b5b}
 .flash{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.9);font-size:clamp(30px,8vw,54px);font-weight:700;color:var(--gold);text-shadow:0 0 24px #ffbf4799;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
 .flash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .lyr{margin:10px 14px 0;min-height:64px;text-align:center}
@@ -84,7 +87,8 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
 <div class="stage" id="stage">
  <canvas id="cv"></canvas>
  <div class="pill" id="pill">Säkeistö 1</div>
- <div class="lvl" title="Mikrofonin taso"><i id="lvlI"></i></div>
+ <div class="lvl" title="Äänen voimakkuus (puhelin 20–30 cm päässä): vihreä = hyvä, keltainen = kova, punainen = liian kova"><i id="lvlI"></i></div>
+ <div class="lvlT" id="lvlT">Voimakkuus</div>
  <div class="flash" id="flash"></div>
 </div>
 <div class="lyr" aria-live="polite"><div class="a" id="la"></div><div class="b" id="lb"></div></div>
@@ -111,6 +115,7 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
  <div class="big"><b id="rScore">0</b><span id="rWhat"></span></div>
  <div class="chips" id="rChips"></div>
  <p class="verdict" id="rVerdict"></p>
+ <p class="vol" id="rVol"></p>
  <div class="btns"><button class="btn" id="again">↻ Uudestaan</button><button class="btn" id="listen">▶ Kuuntele otto</button><button class="btn" id="nextLine">Seuraava rivi ▶</button><button class="btn" id="keep">💾 Tallenna otto</button></div>
  <audio id="playback" hidden></audio>
 </section>
@@ -231,6 +236,8 @@ function analyse(frame,sr,tAudio){ // frame: viimeiset ~46 ms
  for(let i=0;i<n;i++){let s=0;for(let k=0;k<dec;k++)s+=frame[i*dec+k];x[i]=s/dec;e+=x[i]*x[i]}
  const rms=Math.sqrt(e/n);nf=rms<nf?nf*0.8+rms*0.2:Math.min(0.05,nf*1.002);
  lvl=Math.max(lvl*0.85,rms);
+ {const db=20*Math.log10(rms+1e-9);loud=db>loud?loud*0.6+db*0.4:loud*0.92+db*0.08;
+  if(att&&!au.paused&&rms>=Math.max(0.0008,nf*2.2))(att.lv||(att.lv=[])).push(db)}
  if(att)att.maxRms=Math.max(att.maxRms||0,rms);
  if(rms<Math.max(0.0008,nf*2.2))return NaN;
  let m=yinMidi(x,fs);if(m!==m)return NaN;
@@ -238,6 +245,20 @@ function analyse(frame,sr,tAudio){ // frame: viimeiset ~46 ms
  PREV.m=m;PREV.t=tAudio;return m;
 }
 let lvl=0,curPitch=NaN,curPitchT=-9,curPitchP=-1e9;
+// ---------- äänen voimakkuus ----------
+// rajat dBFS (mikrofonin raakataso, ei automaattista tasonsäätöä): alle -38 hiljaa, -38…-14 hyvä, -14…-10 kova, yli -10 liian kova
+let loud=-90,loudZ='';
+const LZ=db=>db<-38?['','Hiljaa – laula tai tule lähemmäs']:db<-14?['g','Voimakkuus hyvä']:db<-10?['y','Kova – älä kovempaa']:['r','Liian kova – älä huuda!'];
+function showLoud(){const p=Math.max(0,Math.min(100,(loud+50)*2));$('lvlI').style.left='calc('+p+'% - 2px)';
+ const z=micOn?LZ(loud):['','Voimakkuus'];if(z[1]!==loudZ){loudZ=z[1];const e=$('lvlT');e.textContent=z[1];e.className='lvlT '+z[0]}}
+function loudSummary(A){const v=(A.lv||[]).slice().sort((a,b)=>a-b);if(v.length<30)return null;
+ const q=f=>v[Math.min(v.length-1,Math.floor(f*v.length))],hi=q(0.95),med=q(0.5),lo=q(0.2),red=v.filter(d=>d>=-10).length/v.length,yel=v.filter(d=>d>=-14&&d<-10).length/v.length;
+ const spread=hi-lo;let c,t;
+ if(red>0.12){c='r';t=`Voimakkuus: liian kovaa ${Math.round(red*100)} % ajasta. Laula korkeat kohdat pehmeämmin, ei huutaen.`}
+ else if(med<-36){c='y';t='Voimakkuus: tosi hiljaista. Tule lähemmäs puhelinta (20–30 cm).'}
+ else if(red>0.03||yel>0.25){c='y';t='Voimakkuus: välillä kovaa. Pidä korkeat kohdat vähän pehmeämpinä.'}
+ else{c='g';t='Voimakkuus: hyvä ✓'}
+ return [c,t]}
 function pumpMic(){ // käsittelee kaikki uudet 10 ms jaksot
  if(!micOn)return;
  const sr=actx.sampleRate,WN=Math.round(sr*0.046);
@@ -255,7 +276,7 @@ function pumpMic(){ // käsittelee kaikki uudet 10 ms jaksot
   an.getFloatTimeDomainData(abuf);const fr=abuf.subarray(abuf.length-WN);const m=analyse(fr,sr,now);
   const tt=tl-0.023-lat;if(m===m){curPitch=m;curPitchT=tt;curPitchP=performance.now();if(att&&!au.paused){const P=att.pts;if(!P.length||tt>P[P.length-1][0])P.push([tt,m])}}
  }
- $('lvlI').style.width=Math.max(0,Math.min(100,(20*Math.log10(lvl+1e-9)+60)*2))+'%';
+ showLoud();
 }
 // ---------- äänitys ----------
 function recMime(){if(!window.MediaRecorder)return null;for(const m of ['audio/mp4','audio/webm;codecs=opus','audio/webm'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
@@ -325,6 +346,7 @@ function showResult(A){
  else if(p>=0.7)tip='Hyvä, melkein valmis. Vielä pari nuottia kohdalleen.';
  else tip=mean>0.4?'Nuotit menevät keskimäärin liian korkealta. Kuuntele rivi Melodiaversiolla (Asetukset) ja laula vähän alempaa.':mean<-0.4?'Nuotit jäävät keskimäärin liian matalalle. Kuuntele rivi Melodiaversiolla (Asetukset) ja tähtää ylemmäs.':'Osa nuoteista heittää ylös, osa alas. Seuraa palkkeja ja sinistä palloa.';
  $('rVerdict').textContent=tip;
+ {const ls=micOn?loudSummary(A):null,e=$('rVol');e.textContent=ls?ls[1]:'';e.className='vol '+(ls?ls[0]:'')}
  $('keep').disabled=!(A.blob||A.wavBlob);$('keep').textContent=(A.blob||A.wavBlob)?'💾 Tallenna otto':'Äänitys ei toimi tässä selaimessa';
  $('listen').hidden=!(A.blob||A.wavBlob);$('nextLine').hidden=A.kind!=='line';
  $('result').hidden=false;
