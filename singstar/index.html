@@ -192,8 +192,8 @@ async function micStart(){
  try{
   const C=window.AudioContext||window.webkitAudioContext;actx=actx||new C();
   const rp=actx.resume();
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
-  catch(e1){if(e1&&(e1.name==='NotAllowedError'||e1.name==='SecurityError'))throw e1;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e1){if(e1&&(e1.name==='NotAllowedError'||e1.name==='SecurityError'))throw e1;try{stream=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false}})}catch(e2){stream=await navigator.mediaDevices.getUserMedia({audio:true})}}
   try{await rp}catch(_){}
   src=actx.createMediaStreamSource(stream);
   const z=actx.createGain();z.gain.value=0;z.connect(actx.destination);
