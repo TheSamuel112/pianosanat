@@ -188,7 +188,7 @@ for(const k in TR)TR[k].map=makeMap(TR[k].f);
 // sävellaji: musiikki on siirretty valmiiksi, nuotit siirretään tässä
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 let key=0;
-function srcOf(k){if(!key||k==='pianov')return TR[k].src;return 'k/'+(k==='tausta'?'tausta':'melodia')+'_'+(key>0?'p':'m')+Math.abs(key)+'.mp3'+(k==='tausta'?'':'?v=2')}
+function srcOf(k){if(!key||k==='pianov')return TR[k].src;return 'k/'+(k==='tausta'?'tausta':'melodia')+'_'+(key>0?'p':'m')+Math.abs(key)+'.mp3'+(k==='tausta'?'':'?v=3')}
 function setKey(k){if(att)finish();key=k;NOTES=S.notes.map(n=>{const c=n.slice();c[2]+=k;return c});last=null;$('result').hidden=true;
  $('ver').querySelector('option[value=pianov]').disabled=!!k;try{localStorage.setItem('ss-key',k)}catch(_){}
  $('key').value=k;useTrack(cur==='pianov'&&k?'tausta':cur);draw()}
