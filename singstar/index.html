@@ -145,8 +145,34 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
 const S=JSON.parse(document.getElementById('song').textContent);
 const LINES=S.lines,SECS=S.sections;let NOTES=S.notes;
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+// ---------- puhelimet: musiikki Web Audiolla (sama äänimoottori kuin mikrofonilla), jotta kello ei jäädy kun mikki aukeaa ----------
+const WA_Q=new URLSearchParams(location.search).get('wa');
+const IS_WA=WA_Q==='1'||(WA_Q!=='0'&&(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)));
+class WAPlayer extends EventTarget{
+ constructor(){super();this._src='';this.buf=null;this.node=null;this.g=null;this._off=0;this._t0=0;this.paused=true;this.ended=false;this.readyState=0;this.duration=NaN;this._vol=1;this._muted=false;this.playbackRate=1;this._gen=0}
+ _ctx(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;actx=new C()}if(!this.g){this.g=actx.createGain();this.g.connect(actx.destination);this._gain()}return actx}
+ _gain(){if(this.g)this.g.gain.value=this._muted?0:this._vol}
+ get volume(){return this._vol} set volume(v){this._vol=Math.max(0,Math.min(1,+v||0));this._gain()}
+ get muted(){return this._muted} set muted(m){this._muted=!!m;this._gain()}
+ get src(){return this._src}
+ set src(u){this.pause();this._src=u;this.buf=null;this.readyState=0;this.duration=NaN;this._off=0;this.ended=false;const g=++this._gen;
+  fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
+  .then(ab=>new Promise((res,rej)=>{const p=this._ctx().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}))
+  .then(b=>{if(g!==this._gen)return;this.buf=b;this.duration=b.duration;this.readyState=4;this.dispatchEvent(new Event('loadedmetadata'));this.dispatchEvent(new Event('canplaythrough'))})
+  .catch(()=>{if(g===this._gen)this.dispatchEvent(new Event('error'))})}
+ get currentTime(){if(this.paused||!actx)return this._off;return Math.min(this.duration||1e9,this._off+Math.max(0,actx.currentTime-this._t0)*this.playbackRate)}
+ set currentTime(t){t=Math.max(0,+t||0);if(this.buf)t=Math.min(t,this.buf.duration);const was=!this.paused&&this.node;if(was)this._kill();this._off=t;this.ended=false;if(was)this._start()}
+ _start(){const c=this._ctx(),n=c.createBufferSource();n.buffer=this.buf;n.connect(this.g);const off=Math.min(this._off,Math.max(0,this.buf.duration-0.01));
+  n.start(0,off);this._t0=c.currentTime;this._off=off;this.node=n;
+  n.onended=()=>{if(this.node!==n)return;this.node=null;this._off=this.buf.duration;this.paused=true;this.ended=true;this.dispatchEvent(new Event('pause'));this.dispatchEvent(new Event('ended'))}}
+ _kill(){const n=this.node;this.node=null;if(n){n.onended=null;try{n.stop()}catch(_){}try{n.disconnect()}catch(_){}}}
+ play(){if(!this.buf||!this.paused)return Promise.resolve();const c=this._ctx();
+  const go=()=>{if(!this.paused||!this.buf)return;this.paused=false;this.ended=false;this._start();this.dispatchEvent(new Event('play'));this.dispatchEvent(new Event('playing'))};
+  if(c.state!=='running')return c.resume().then(go);go();return Promise.resolve()}
+ pause(){if(this.paused)return;this._off=this.currentTime;this.paused=true;this._kill();this.dispatchEvent(new Event('pause'))}
+}
 const $=id=>document.getElementById(id);
-const au=$('au'),cv=$('cv'),cx=cv.getContext('2d');
+const au=IS_WA?new WAPlayer():$('au'),cv=$('cv'),cx=cv.getContext('2d');
 const BAR=4*60/105;
 const fold=(m,t)=>m+12*Math.round((t-m)/12);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -173,6 +199,7 @@ function fullSrc(src){if(BLOB[src])return Promise.resolve(BLOB[src]);
  return PEND[src]||(PEND[src]=fetch(src).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>BLOB[src]=URL.createObjectURL(b)).catch(e=>{delete PEND[src];throw e}))}
 function ready(){return onBlob&&au.readyState>=1}
 function ensureReady(){if(ready())return Promise.resolve();const k=cur;
+ if(IS_WA)return new Promise((res,rej)=>{if(au.readyState>=1){onBlob=true;res();return}au.addEventListener('loadedmetadata',()=>{onBlob=true;res()},{once:true});au.addEventListener('error',()=>rej(new Error('lataus')),{once:true})});
  return fullSrc(srcOf(k)).then(u=>new Promise(res=>{if(au.src===u&&au.readyState>=1){onBlob=true;res();return}
   const pos=au.currentTime||0;onBlob=true;au.src=u;au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;try{au.currentTime=pos}catch(_){}res()},{once:true})}))}
 // tasainen kello: puhelimet päivittävät currentTime-arvoa harvakseltaan
@@ -183,8 +210,9 @@ function nowA(){const a=au.currentTime||0,p=performance.now();
 function curT(){return TR[cur].map.inv(nowA())}
 function seekT(t){try{au.currentTime=Math.max(0,TR[cur].map.f(t))}catch(_){}}
 function useTrack(k){const t=curT(),sv=srcOf(k);cur=k;$('ver').value=k;onBlob=false;au.src=BLOB[sv]||sv;
- au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(t);onBlob=au.src.startsWith('blob:');draw()},{once:true});
- if(!BLOB[sv])fullSrc(sv).then(u=>{if(cur===k&&srcOf(k)===sv&&!onBlob){const tt=curT();onBlob=true;au.src=u;au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(tt);draw()},{once:true})}}).catch(()=>hint('Musiikkia ei saatu ladattua. Tarkista nettiyhteys ja lataa sivu uudestaan.',1))}
+ au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(t);onBlob=IS_WA||au.src.startsWith('blob:');draw()},{once:true});
+ if(IS_WA)au.addEventListener('error',()=>hint('Musiikkia ei saatu ladattua. Tarkista nettiyhteys ja lataa sivu uudestaan.',1),{once:true});
+ if(!BLOB[sv]&&!IS_WA)fullSrc(sv).then(u=>{if(cur===k&&srcOf(k)===sv&&!onBlob){const tt=curT();onBlob=true;au.src=u;au.addEventListener('loadedmetadata',()=>{if(isFinite(au.duration))dur=au.duration;seekT(tt);draw()},{once:true})}}).catch(()=>hint('Musiikkia ei saatu ladattua. Tarkista nettiyhteys ja lataa sivu uudestaan.',1))}
 // ---------- mikrofoni: jatkuva virta AudioWorkletilla (tai varalla AnalyserNode) ----------
 let actx=null,stream=null,micOn=false,gainN=null,src=null,an=null,abuf=null,useWorklet=false;
 const RBN=16384,RB=new Float32Array(RBN);let rbW=0;const HOPQ=[];
@@ -296,8 +324,9 @@ const PACK_OFF=2*BAR;
 // ---------- yritys ----------
 let unlocked=false;
 async function begin(kind){
+ if(IS_WA){try{const c=au._ctx();if(c.state!=='running')c.resume()}catch(_){}}
  // iPhone: ääni avataan heti napinpainalluksessa
- if(!unlocked&&/iPhone|iPad|iPod/.test(navigator.userAgent)){unlocked=true;au.muted=true;try{await Promise.race([au.play(),new Promise(r=>setTimeout(r,800))])}catch(_){}au.pause();au.muted=false}
+ if(!IS_WA&&!unlocked&&/iPhone|iPad|iPod/.test(navigator.userAgent)){unlocked=true;au.muted=true;try{await Promise.race([au.play(),new Promise(r=>setTimeout(r,800))])}catch(_){}au.pause();au.muted=false}
  // musiikki valmiiksi ja mikrofoni päälle (sama napinpainallus)
  const okMic=await micStart();
  if(!ready()){hint('Ladataan musiikkia…');try{await ensureReady()}catch(_){hint('Musiikkia ei saatu ladattua.',1);return}}
