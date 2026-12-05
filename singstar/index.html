@@ -160,7 +160,8 @@ class WAPlayer extends EventTarget{
   .then(ab=>new Promise((res,rej)=>{const p=this._ctx().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}))
   .then(b=>{if(g!==this._gen)return;this.buf=b;this.duration=b.duration;this.readyState=4;this.dispatchEvent(new Event('loadedmetadata'));this.dispatchEvent(new Event('canplaythrough'))})
   .catch(()=>{if(g===this._gen)this.dispatchEvent(new Event('error'))})}
- get currentTime(){if(this.paused||!actx)return this._off;return Math.min(this.duration||1e9,this._off+Math.max(0,actx.currentTime-this._t0)*this.playbackRate)}
+ _clock(){const ct=actx.currentTime,p=performance.now();if(ct!==this._lc){this._lc=ct;this._lp=p}let t=ct+Math.min(0.05,(p-this._lp)/1000);if(this._lt!=null&&t<this._lt&&this._lt-t<0.05)t=this._lt;this._lt=t;return t}
+ get currentTime(){if(this.paused||!actx)return this._off;return Math.min(this.duration||1e9,this._off+Math.max(0,this._clock()-this._t0)*this.playbackRate)}
  set currentTime(t){t=Math.max(0,+t||0);if(this.buf)t=Math.min(t,this.buf.duration);const was=!this.paused&&this.node;if(was)this._kill();this._off=t;this.ended=false;if(was)this._start()}
  _start(){const c=this._ctx(),n=c.createBufferSource();n.buffer=this.buf;n.connect(this.g);const off=Math.min(this._off,Math.max(0,this.buf.duration-0.01));
   n.start(0,off);this._t0=c.currentTime;this._off=off;this.node=n;
@@ -428,7 +429,7 @@ function octShift(A){const P=A.pts;if(A.shN!=null&&P.length-A.shN<25)return A.sh
  const d=[];for(let q=Math.max(0,P.length-500);q<P.length;q++){const n=noteAt(P[q][0]);if(n)d.push(n[2]-P[q][1])}
  if(d.length<6){if(A.sh==null&&P.length){const n=noteAt(P[P.length-1][0])||NOTES[Math.max(0,idxAt(P[P.length-1][0]))];A.sh=n?12*Math.round((n[2]-P[P.length-1][1])/12):0}return A.sh??0}
  d.sort((x,y)=>x-y);A.sh=12*Math.round(d[d.length>>1]/12);A.shN=P.length;return A.sh}
-function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d,0,0,d,0,0);draw()}
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(IS_WA?1.5:2,window.devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d,0,0,d,0,0);draw()}
 new ResizeObserver(size).observe($('stage'));
 function draw(){
  const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
@@ -463,13 +464,13 @@ function draw(){
    for(let q=lb(P,n[0]);q<P.length&&P[q][0]<n[0]+n[1];q++){const e=Math.abs(fold(P[q][1],n[2])-n[2]);if(e>1)continue;
     const xs=nowX+(P[q][0]-t)*pps;cx.fillStyle=e<=0.5?'#4ade80':'#facc15';cx.fillRect(xs-1,y,Math.max(2,pps*0.012)+1,bh)}
    cx.restore();
-   if(r===3){cx.save();cx.shadowColor='#4ade80';cx.shadowBlur=14;rr(x,y,w,bh,bh/2);cx.strokeStyle='#4ade80';cx.stroke();cx.restore()}}
+   if(r===3){cx.save();cx.shadowColor='#4ade80';cx.shadowBlur=IS_WA?0:14;if(IS_WA)cx.lineWidth=2.5;rr(x,y,w,bh,bh/2);cx.strokeStyle='#4ade80';cx.stroke();cx.restore()}}
   if(n[3]&&n[3]!=='~'){const tw=cx.measureText(n[3]).width;if(x+2>=labEnd+3){cx.fillStyle=act?'#fff':'#ffffffaa';cx.fillText(n[3],x+2,y+bh+3);labEnd=x+2+tw}}
  }
  // oma viiva
  if(P&&P.length){
   cx.save();cx.beginPath();cx.rect(0,top-14,W,bot-top+28);cx.clip();
-  cx.lineWidth=3;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#8be9ff';cx.shadowColor='#8be9ff';cx.shadowBlur=8;
+  cx.lineWidth=3;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#8be9ff';cx.shadowColor='#8be9ff';cx.shadowBlur=IS_WA?0:8;
   let prev=null;cx.beginPath();
   for(let q=lb(P,t0-0.3);q<P.length&&P[q][0]<=t1;q++){
    const a=P[q-1],b=P[q+1],m=P[q][1];
@@ -489,7 +490,7 @@ function draw(){
  if(micOn&&curPitch===curPitch&&performance.now()-curPitchP<150){
   const shh=A?sh:(()=>{const n=noteAt(t)||NOTES[Math.max(0,idxAt(t))];return n?12*Math.round((n[2]-curPitch)/12):0})();
   const y=Math.max(top-6,Math.min(bot+6,Y(curPitch+shh)));
-  cx.save();cx.shadowColor='#8be9ff';cx.shadowBlur=18;cx.fillStyle='#e6fbff';cx.beginPath();cx.arc(nowX,y,7,0,Math.PI*2);cx.fill();cx.restore();
+  cx.save();cx.shadowColor='#8be9ff';cx.shadowBlur=IS_WA?0:18;cx.fillStyle='#e6fbff';cx.beginPath();cx.arc(nowX,y,7,0,Math.PI*2);cx.fill();cx.restore();
  }
  // pisteet livenä
  if(att){const idx=[];for(let i=0;i<NOTES.length;i++){const n=NOTES[i];if((att.kind==='song'?n[0]>=att.startT:n[4]===att.line)&&t>=n[0]+n[1]+lat+0.05)idx.push(i)}
