@@ -183,7 +183,7 @@ function secName(t){let n=SECS[0][0];for(const [nm,s] of SECS)if(t>=s-0.01)n=nm;
 function makeMap(f){const T0=-30,T1=300,St=0.01,n=Math.round((T1-T0)/St)+1,A=new Float64Array(n);
  for(let i=0;i<n;i++){A[i]=f(T0+i*St);if(i&&A[i]<A[i-1])A[i]=A[i-1]}
  return {f,inv(a){if(a<=A[0])return T0+(a-A[0]);if(a>=A[n-1])return T1+(a-A[n-1]);let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(A[m]<a)lo=m;else hi=m}const d=A[hi]-A[lo];return T0+St*(lo+(d>0?(a-A[lo])/d:1))}}}
-const TR={tausta:{src:'tausta13.mp3',f:t=>t<1?t:t+2.415},sunop:{src:'melodia5.mp3',f:t=>t<1?t:(t<201.143?t+2.40:t+4.66)},pianov:{src:'pianoversio6.mp3',f:t=>t}};
+const TR={tausta:{src:'tausta13.mp3',f:t=>t<1?t:t+2.415},sunop:{src:'melodia5.mp3',f:t=>t<1?t:(t<201.143?t+2.40:t+4.66)},pianov:{src:'pianoversio5.mp3',f:t=>t}};
 for(const k in TR)TR[k].map=makeMap(TR[k].f);
 // sävellaji: musiikki on siirretty valmiiksi, nuotit siirretään tässä
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
