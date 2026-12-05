@@ -461,8 +461,15 @@ function draw(){
   cx.lineWidth=1.6;cx.strokeStyle=r==null?(act?'#ffd27a':'#ffbf47'):['#6b6385','#fb7185','#facc15','#4ade80'][r];cx.stroke();
   // täyttö sitä mukaa kuin osuu (SingStar)
   if(inAtt&&P&&P.length){cx.save();rr(x,y,w,bh,bh/2);cx.clip();
-   for(let q=lb(P,n[0]);q<P.length&&P[q][0]<n[0]+n[1];q++){const e=Math.abs(fold(P[q][1],n[2])-n[2]);if(e>1)continue;
-    const xs=nowX+(P[q][0]-t)*pps;cx.fillStyle=e<=0.5?'#4ade80':'#facc15';cx.fillRect(xs-1,y,Math.max(2,pps*0.012)+1,bh)}
+   // osumat yhtenäisinä palkkeina (ei ohuita raitoja): vihreä/keltainen viiveellä ettei väri vilku, lyhyet katkot täytetään
+   const segs=[];let cs=null,prevSt=0;
+   for(let q=lb(P,n[0]);q<P.length&&P[q][0]<n[0]+n[1];q++){const e=Math.abs(fold(P[q][1],n[2])-n[2]),tq=P[q][0];
+    let st=e>1?0:(prevSt===2?(e<=0.7?2:1):(e<=0.4?2:1));if(e<=1)prevSt=st;
+    if(!st){if(cs&&tq-cs.t1>0.06){segs.push(cs);cs=null}continue}
+    if(cs&&tq-cs.t1<=0.06&&(cs.st===st||tq-cs.t0<0.05)){cs.t1=tq;if(cs.st!==st&&tq-cs.t0<0.05)cs.st=st}
+    else{if(cs)segs.push(cs);cs={st,t0:tq,t1:tq}}}
+   if(cs)segs.push(cs);
+   for(const g of segs){const xa=Math.round(nowX+(g.t0-t)*pps)-1,xb=Math.round(nowX+(g.t1-t)*pps)+2;cx.fillStyle=g.st===2?'#4ade80':'#facc15';cx.fillRect(xa,y,Math.max(2,xb-xa),bh)}
    cx.restore();
    if(r===3){cx.save();cx.shadowColor='#4ade80';cx.shadowBlur=IS_WA?0:14;if(IS_WA)cx.lineWidth=2.5;rr(x,y,w,bh,bh/2);cx.strokeStyle='#4ade80';cx.stroke();cx.restore()}}
   if(n[3]&&n[3]!=='~'){const tw=cx.measureText(n[3]).width;if(x+2>=labEnd+3){cx.fillStyle=act?'#fff':'#ffffffaa';cx.fillText(n[3],x+2,y+bh+3);labEnd=x+2+tw}}
