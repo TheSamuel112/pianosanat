@@ -126,7 +126,7 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
 </section>
 <details><summary>Asetukset</summary>
  <div class="set">
-  <label class="f">Tausta <select id="ver"><option value="tausta">Taustaraita (ilman melodiaa)</option><option value="sunop">Melodiaversio (melodia kuuluu)</option><option value="pianov">Pianoversio</option></select></label>
+  <label class="f">Tausta <select id="ver"><option value="tausta">Taustaraita (ilman melodiaa)</option><option value="sunop">Melodiaversio (uusi, melodia kuuluu)</option><option value="pianov">Pianoversio</option><option value="laulu">Laulettu versio (tekoäly, vain alkuperäinen sävellaji)</option></select></label>
   <label class="f">Musiikin voimakkuus <input type="range" id="vol" min="0" max="1" step="0.01" value="1"></label>
   <label class="f">Viive <input type="range" id="lat" min="0" max="0.4" step="0.01" value="0.12"><span id="latV">120 ms</span></label>
   <span class="hint" style="margin:0;text-align:left">Viive: jos sininen viiva näkyy koko ajan nuottien oikealla puolella (myöhässä), siirrä säädintä oikealle. Langattomilla kuulokkeilla tarvitaan yleensä 200–300 ms.</span>
@@ -183,15 +183,16 @@ function secName(t){let n=SECS[0][0];for(const [nm,s] of SECS)if(t>=s-0.01)n=nm;
 function makeMap(f){const T0=-30,T1=300,St=0.01,n=Math.round((T1-T0)/St)+1,A=new Float64Array(n);
  for(let i=0;i<n;i++){A[i]=f(T0+i*St);if(i&&A[i]<A[i-1])A[i]=A[i-1]}
  return {f,inv(a){if(a<=A[0])return T0+(a-A[0]);if(a>=A[n-1])return T1+(a-A[n-1]);let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(A[m]<a)lo=m;else hi=m}const d=A[hi]-A[lo];return T0+St*(lo+(d>0?(a-A[lo])/d:1))}}}
-const TR={tausta:{src:'tausta13.mp3',f:t=>t<1?t:t+2.415},sunop:{src:'melodia5.mp3?v=4',f:t=>t<1?t:(t<201.143?t+2.40:t+4.66)},pianov:{src:'pianoversio5.mp3',f:t=>t}};
+function plMap(K){return t=>{if(t<=K[0][0])return t+K[0][1];for(let i=1;i<K.length;i++)if(t<=K[i][0]){const a=K[i-1],b=K[i],u=(t-a[0])/(b[0]-a[0]);return t+a[1]+u*(b[1]-a[1])}return t+K[K.length-1][1]}}
+const TR={tausta:{src:'tausta13.mp3',f:t=>t<1?t:t+2.415},sunop:{src:'melodia_v2.mp3',f:plMap([[0.0,0.0],[16.0,2.44],[18.286,2.44],[22.286,2.44],[23.143,2.44],[26.857,2.44],[27.714,2.41],[32.0,2.41],[32.286,2.41],[36.571,2.41],[36.857,2.41],[40.857,2.41],[41.429,2.41],[45.143,2.41],[46.0,2.41],[49.714,2.41],[50.286,2.41],[54.286,2.41],[54.857,2.41],[59.429,2.41],[64.0,2.41],[68.571,2.4],[73.143,2.4],[77.714,2.41],[78.0,2.41],[82.286,2.41],[86.857,2.41],[91.429,2.41],[110.0,2.4],[113.714,2.4],[114.286,2.42],[118.286,2.42],[119.143,2.4],[122.857,2.4],[123.429,2.41],[127.429,2.41],[128.0,2.42],[132.0,2.42],[133.143,2.4],[136.571,2.4],[137.429,2.4],[141.429,2.4],[141.714,2.4],[146.286,2.4],[150.857,2.4],[155.429,2.4],[160.0,2.4],[164.571,2.4],[169.143,2.4],[169.429,2.4],[173.714,2.4],[178.286,2.39],[182.857,2.39],[187.429,2.39],[192.0,2.39],[192.286,2.39],[196.286,2.39],[196.857,2.38],[201.143,2.38],[201.429,2.39],[205.714,2.39],[210.286,2.39],[214.857,2.38],[219.429,2.38],[224.0,2.39],[224.286,2.38],[228.571,2.38],[233.143,2.38],[237.714,2.363],[240.0,2.377],[242.571,2.403],[247.429,1.879],[249.143,1.897],[251.428,1.921],[256.0,1.966]])},pianov:{src:'pianoversio5.mp3',f:t=>t},laulu:{src:'ai_laulu3.mp3',f:plMap([[0.0,0.0],[16.0,2.44],[18.286,2.44],[22.286,2.44],[23.143,2.44],[26.857,2.44],[27.714,2.45],[32.0,2.45],[32.286,2.44],[36.571,2.44],[36.857,2.42],[40.857,2.42],[41.429,2.43],[45.143,2.43],[46.0,2.44],[49.714,2.44],[50.286,2.43],[54.286,2.43],[54.857,2.42],[59.429,2.42],[64.0,2.42],[68.571,2.42],[73.143,2.42],[77.714,2.43],[78.0,2.41],[82.286,2.39],[86.857,2.39],[91.429,2.4],[110.0,2.4],[113.714,2.4],[114.286,2.42],[118.286,2.42],[119.143,2.4],[122.857,2.4],[123.429,2.4],[127.429,2.4],[128.0,2.42],[132.0,2.42],[133.143,2.4],[136.571,2.4],[137.429,2.4],[141.429,2.4],[141.714,2.39],[146.286,2.39],[150.857,2.37],[155.429,2.36],[160.0,2.34],[164.571,2.33],[169.143,2.33],[169.429,2.31],[173.714,2.29],[178.286,2.24],[182.857,2.23],[187.429,2.13],[192.0,2.13],[192.286,2.11],[196.286,2.11],[196.857,2.05],[201.143,2.05],[201.429,1.99],[205.714,1.89],[210.286,1.86],[214.857,1.78],[219.429,1.7],[224.0,1.7],[224.286,1.63],[228.571,1.6],[233.143,1.6],[237.714,1.566],[240.0,2.55],[242.571,3.429],[247.429,1.671],[251.428,6.222],[256.0,4.0]])}};
 for(const k in TR)TR[k].map=makeMap(TR[k].f);
 // sävellaji: musiikki on siirretty valmiiksi, nuotit siirretään tässä
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 let key=0;
-function srcOf(k){if(!key||k==='pianov')return TR[k].src;return 'k/'+(k==='tausta'?'tausta':'melodia')+'_'+(key>0?'p':'m')+Math.abs(key)+'.mp3'+(k==='tausta'?'':'?v=4')}
+function srcOf(k){if(!key||k==='pianov'||k==='laulu')return TR[k].src;return 'k/'+(k==='tausta'?'tausta':'melodia2')+'_'+(key>0?'p':'m')+Math.abs(key)+'.mp3'}
 function setKey(k){if(att)finish();key=k;NOTES=S.notes.map(n=>{const c=n.slice();c[2]+=k;return c});last=null;$('result').hidden=true;
- $('ver').querySelector('option[value=pianov]').disabled=!!k;try{localStorage.setItem('ss-key',k)}catch(_){}
- $('key').value=k;useTrack(cur==='pianov'&&k?'tausta':cur);draw()}
+ $('ver').querySelector('option[value=pianov]').disabled=!!k;$('ver').querySelector('option[value=laulu]').disabled=!!k;try{localStorage.setItem('ss-key',k)}catch(_){}
+ $('key').value=k;useTrack((cur==='pianov'||cur==='laulu')&&k?'tausta':cur);draw()}
 let cur='tausta',dur=270,mode='line',lineI=0,yLo=60,yHi=76,lat=0.12,att=null,last=null;
 function hint(t,w){$('hint').textContent=t;$('hint').classList.toggle('warn',!!w)}
 // ---------- musiikki: koko tiedosto muistiin, jotta kelaus toimii aina ----------
@@ -540,7 +541,7 @@ if(/Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(navigato
 $('key').innerHTML=[-3,-2,-1,0,1,2,3,4].map(k=>'<option value="'+k+'">'+(k>0?'+'+k:k<0?'−'+(-k):'0')+' · '+KEYN[(6+k+12)%12]+'-molli'+(k===0?' (alkuperäinen)':k>0?' (ylempää)':' (alempaa)')+'</option>').join('');
 $('key').addEventListener('change',e=>setKey(+e.target.value));
 let k0=0;try{const q=parseInt(localStorage.getItem('ss-key'));if(q>=-3&&q<=4)k0=q}catch(_){}
-key=k0;NOTES=S.notes.map(n=>{const c=n.slice();c[2]+=key;return c});$('key').value=key;$('ver').querySelector('option[value=pianov]').disabled=!!key;
+key=k0;NOTES=S.notes.map(n=>{const c=n.slice();c[2]+=key;return c});$('key').value=key;$('ver').querySelector('option[value=pianov]').disabled=!!key;$('ver').querySelector('option[value=laulu]').disabled=!!key;
 useTrack('tausta');setLine(0);
 // esittely: ?demo näyttää esimerkkilaulun ensimmäiselle riville
 if(/[?&]demo/.test(location.search)){const L=LINES[0],P=[];for(let tt=L.t0;tt<L.t1;tt+=0.01){const n=noteAt(tt);if(!n||tt>n[0]+n[1]-0.03)continue;const j=NOTES.indexOf(n);const off=j%4===1?2:j%5===3?-1:0;P.push([tt,n[2]-12+off+0.15*Math.sin(tt*30)])}
