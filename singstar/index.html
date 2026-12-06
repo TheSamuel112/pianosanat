@@ -126,7 +126,7 @@ summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items
 </section>
 <details><summary>Asetukset</summary>
  <div class="set">
-  <label class="f">Tausta <select id="ver"><option value="tausta">Taustaraita (ilman melodiaa)</option><option value="sunop">Melodiaversio (uusi, melodia kuuluu)</option><option value="pianov">Pianoversio</option><option value="laulu">Laulettu versio (tekoäly, vain alkuperäinen sävellaji)</option></select></label>
+  <label class="f">Tausta <select id="ver"><option value="sunop">Melodiaversio (uusi, melodia kuuluu)</option><option value="tausta">Taustaraita (ilman melodiaa)</option><option value="pianov">Pianoversio</option><option value="laulu">Laulettu versio (tekoäly, vain alkuperäinen sävellaji)</option></select></label>
   <label class="f">Musiikin voimakkuus <input type="range" id="vol" min="0" max="1" step="0.01" value="1"></label>
   <label class="f">Viive <input type="range" id="lat" min="0" max="0.4" step="0.01" value="0.12"><span id="latV">120 ms</span></label>
   <span class="hint" style="margin:0;text-align:left">Viive: jos sininen viiva näkyy koko ajan nuottien oikealla puolella (myöhässä), siirrä säädintä oikealle. Langattomilla kuulokkeilla tarvitaan yleensä 200–300 ms.</span>
@@ -193,7 +193,7 @@ function srcOf(k){if(!key||k==='pianov'||k==='laulu')return TR[k].src;return 'k/
 function setKey(k){if(att)finish();key=k;NOTES=S.notes.map(n=>{const c=n.slice();c[2]+=k;return c});last=null;$('result').hidden=true;
  $('ver').querySelector('option[value=pianov]').disabled=!!k;$('ver').querySelector('option[value=laulu]').disabled=!!k;try{localStorage.setItem('ss-key',k)}catch(_){}
  $('key').value=k;useTrack((cur==='pianov'||cur==='laulu')&&k?'tausta':cur);draw()}
-let cur='tausta',dur=270,mode='line',lineI=0,yLo=60,yHi=76,lat=0.12,att=null,last=null;
+let cur='sunop',dur=270,mode='line',lineI=0,yLo=60,yHi=76,lat=0.12,att=null,last=null;
 function hint(t,w){$('hint').textContent=t;$('hint').classList.toggle('warn',!!w)}
 // ---------- musiikki: koko tiedosto muistiin, jotta kelaus toimii aina ----------
 const BLOB={},PEND={};let onBlob=false;
@@ -542,7 +542,7 @@ $('key').innerHTML=[-3,-2,-1,0,1,2,3,4].map(k=>'<option value="'+k+'">'+(k>0?'+'
 $('key').addEventListener('change',e=>setKey(+e.target.value));
 let k0=0;try{const q=parseInt(localStorage.getItem('ss-key'));if(q>=-3&&q<=4)k0=q}catch(_){}
 key=k0;NOTES=S.notes.map(n=>{const c=n.slice();c[2]+=key;return c});$('key').value=key;$('ver').querySelector('option[value=pianov]').disabled=!!key;$('ver').querySelector('option[value=laulu]').disabled=!!key;
-useTrack('tausta');setLine(0);
+useTrack('sunop');setLine(0);
 // esittely: ?demo näyttää esimerkkilaulun ensimmäiselle riville
 if(/[?&]demo/.test(location.search)){const L=LINES[0],P=[];for(let tt=L.t0;tt<L.t1;tt+=0.01){const n=noteAt(tt);if(!n||tt>n[0]+n[1]-0.03)continue;const j=NOTES.indexOf(n);const off=j%4===1?2:j%5===3?-1:0;P.push([tt,n[2]-12+off+0.15*Math.sin(tt*30)])}
  last={kind:'line',line:0,pts:P,idx:NOTES.map((n,i)=>n[4]===0?i:-1).filter(i=>i>=0)};showResult(last)}
